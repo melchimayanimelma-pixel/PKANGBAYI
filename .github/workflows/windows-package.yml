@@ -25,6 +25,11 @@ jobs:
           pip install -r requirements.txt
       - name: Exécuter tous les tests
         run: python -m pytest -q tests
+      - name: Vérifier qu'aucun import Qt 6 ne subsiste
+        shell: pwsh
+        run: |
+          $matches = Get-ChildItem -Path app,main.py -Recurse -File -Filter *.py | Select-String -Pattern 'PySide6|shiboken6'
+          if ($matches) { $matches | ForEach-Object { Write-Host $_.Line }; throw "Des imports Qt 6 subsistent dans le code source." }
       - name: Construire PKANGBAYI pour Windows 1607 avec Qt 5
         run: pyinstaller --noconfirm --clean --onedir --windowed --name PKANGBAYI --collect-all PySide2 --collect-all shiboken2 --add-data "app/database/migrations;app/database/migrations" main.py
       - name: Télécharger le runtime Microsoft Visual C++ x64
@@ -47,7 +52,7 @@ jobs:
         run: |
           $installer = (Resolve-Path "dist-installer/PKANGBAYI-Setup-0.1.1.exe").Path
           $target = Join-Path $env:RUNNER_TEMP "PKANGBAYI-test-install"
-          $marker = Join-Path $env:RUNNER_TEMP "pkangbai-qt-self-test.txt"
+          $marker = Join-Path $env:RUNNER_TEMP "pkangbayi-qt-self-test.txt"
           $install = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$target") -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "L'installation silencieuse a échoué : $($install.ExitCode)" }
           $exe = Join-Path $target "PKANGBAYI.exe"
