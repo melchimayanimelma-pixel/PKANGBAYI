@@ -8,7 +8,7 @@ Ordre de travail prévu ; l'ordre peut évoluer si une vérification juridique l
 4. **Modèle de données** : première proposition créée dans `docs/DATA_MODEL.md` pour identité/homonymes, dossier pénal, affaires, titres, décisions, écrou, pièces, alertes et audit. Faire relire et valider les champs et règles par le greffe avant migration SQLite.
 5. **Socle technique** : structure Python/PySide6, configuration, journalisation, migrations SQLite et tests.
 6. **Sécurité** : connexion, comptes, rôles, permissions fines, verrouillage et audit append-only.
-7. **Premier module vertical** : service initial d'inscription au registre créé dans `app/services/admission.py`. Il exige un titre humainement confirmé et un document source vérifié, contrôle l'établissement/le dossier/la personne, attribue le numéro dans une transaction et journalise l'inscription. À compléter : formulaires papier, correction contrôlée, authentification/permissions issues d'une session réelle, interface et tests Windows.
+7. **Premier module vertical** : service d'inscription au registre créé dans `app/services/admission.py`. Il exige un titre humainement confirmé et un document source vérifié, contrôle l'établissement/le dossier/la personne, attribue le numéro dans une transaction et journalise l'inscription. Les permissions sont maintenant lues dans les tables locales comptes/rôles/permissions. Le service de documents et titres est ajouté dans `app/services/title_workflow.py` : dépôt de métadonnées, vérification par une autre personne, création du titre à vérifier, puis confirmation humaine séparée. Tests ajoutés ; résultat CI du dernier commit en attente.
 8. **Échéances** : alertes sur la validité du titre et préparation de l'avis au magistrat selon l'article 27 de la loi 23/028 ; aucune décision automatique.
 9. **Mouvements** : transferts, permissions, hospitalisation, sorties et libération uniquement après validation des circuits juridiques.
 10. **Documents et rapports** : modèles officiels imprimables et rapports autorisés.
@@ -17,11 +17,14 @@ Ordre de travail prévu ; l'ordre peut évoluer si une vérification juridique l
 13. **Validation Windows** : tests, installateur, installation propre, mise à niveau et restauration.
 
 ## État immédiat
+- CI Windows du service d'admission (run 43) : réussie.
+- CI Windows incluant le flux documents/titres et les permissions issues des rôles (run 44) : en attente de résultat au moment de cette mise à jour.
+- Le stockage physique/chiffré des fichiers et l'authentification/login avec session persistante restent à implémenter ; les services actuels exigent des comptes actifs et des permissions en base, mais ne constituent pas encore un système complet de connexion.
 - CI Windows : dernière exécution vérifiée réussie, mais un seul test de structure documentaire.
 - Matrice juridique : version de travail 0.2, 26 exigences ; article 27 précisé avec les destinataires des copies et le rapport du directeur.\n- Modèle de données : première proposition dans `docs/DATA_MODEL.md`, non encore implémentée ni validée.
 - Socle SQLite initial : créé, avec 5 tests locaux réussis ; CI Windows du dernier commit à confirmer.\n- Service métier d'inscription initial : créé, tests ajoutés ; CI Windows à confirmer. Interface et authentification réelle : non commencées.
 - Installateur Windows : non construit.
-- Prochaine action : faire exécuter la CI Windows et corriger les échecs ; ajouter service de création/vérification des titres, correction append-only du registre et contrôle des permissions lié à une session authentifiée. Comparer les champs au registre papier officiel avant toute interface finale.
+- Prochaine action : vérifier la CI Windows du run 44, puis implémenter le stockage privé réel des documents et le login/session ; ensuite développer la correction append-only du registre. Comparer les champs au registre papier officiel avant toute interface finale.
 
 ## Règle
 Ne pas automatiser une décision judiciaire ou administrative. Ne pas traiter une source secondaire comme un exemplaire authentique. Ne pas utiliser de données réelles de détenus pendant le développement.
