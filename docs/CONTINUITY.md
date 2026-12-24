@@ -100,3 +100,13 @@ Consulter le dépôt GitHub PKANGBAYI, lire d'abord `docs/CONTINUITY.md`, puis l
 - Matrice juridique : précision ajoutée à LEG-21 sur l'article 27 de la loi 23/028 : copies de l'avis préalable au chef de l'office du magistrat instructeur et à l'autorité pénitentiaire ; rapport du directeur à sa hiérarchie et au chef de l'office à l'arrivée du terme.
 - Source de vérification de l'article 27 : reproduction du Journal officiel du 8 juillet 2023 ; le contrôle matériel de l'exemplaire authentique reste à faire.
 - HEAD de develop à vérifier après chaque commit. Aucun module applicatif n'est encore commencé.
+
+
+## Socle SQLite initial — 24 décembre 2026
+- Ajout de `app/database/migrations/0001_initial.sql` : tables initiales établissement, personnes, identifiants, dossiers, affaires, décisions, titres, écrous, documents, événements, comptes/rôles/permissions, séquences, alertes et audit.
+- Ajout de `app/database/connection.py` : connexion SQLite avec clés étrangères, délai d'attente, WAL/synchronous FULL pour fichier local, initialisation versionnée et allocation transactionnelle des numéros d'écrou.
+- Ajout de déclencheurs SQLite empêchant UPDATE/DELETE sur audit_events.
+- Tests ajoutés : schéma, idempotence, clés étrangères, séquence d'écrou et immutabilité du journal.
+- Résultat local vérifié dans un environnement Linux/Python 3.13 : 5 tests réussis. Ce résultat local ne remplace pas la validation CI Windows.
+- CI : aucun résultat de workflow n'a été retourné pour le dernier commit lors de la vérification ; ne pas déclarer le contrôle Windows réussi tant qu'une exécution GitHub Actions n'est pas visible.
+- Le socle est un prototype technique de développement, non une version exploitable en prison. Il manque notamment les services métier, l'interface, l'authentification réelle, les permissions appliquées, le stockage sécurisé des pièces, les sauvegardes et la validation juridique.
