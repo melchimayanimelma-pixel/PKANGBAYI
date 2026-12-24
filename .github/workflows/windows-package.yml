@@ -39,7 +39,7 @@ jobs:
       - name: Publier l'installateur et l'exécutable
         uses: actions/upload-artifact@v4
         with:
-          name: PKANGBAYI-Windows-__RUN_NUMBER__
+          name: PKANGBAYI-Windows
           path: |
             dist-installer/PKANGBAYI-Setup-0.1.0.exe
             dist/PKANGBAYI.exe
