@@ -28,3 +28,10 @@ Ordre de travail prévu ; l'ordre peut évoluer si une vérification juridique l
 
 ## Règle
 Ne pas automatiser une décision judiciaire ou administrative. Ne pas traiter une source secondaire comme un exemplaire authentique. Ne pas utiliser de données réelles de détenus pendant le développement.
+
+
+## Exigence matérielle confirmée par l'utilisateur
+- PKANGBAYI doit fonctionner sans scanner biométrique ni appareil photo.
+- Le contrôle documentaire doit être possible par examen manuel des pièces papier et saisie des références/constatations par un agent autorisé.
+- SHA-256 désigne uniquement l'empreinte cryptographique du fichier pour vérifier son intégrité ; ce n'est pas une empreinte digitale humaine.
+- Toute capture photo ou biométrie future est facultative et ne peut devenir une condition bloquante du workflow.
