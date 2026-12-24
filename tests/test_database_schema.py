@@ -81,3 +81,21 @@ def test_initialization_is_idempotent(tmp_path):
         ).fetchone()["n"] == 1
     finally:
         connection.close()
+
+
+def test_audit_events_cannot_be_updated_or_deleted(tmp_path):
+    database = tmp_path / "audit.sqlite3"
+    initialize_database(database)
+    connection = open_database(database)
+    try:
+        connection.execute(
+            """INSERT INTO audit_events
+               (id, occurred_at_utc, action, entity_type, event_hash)
+               VALUES ('audit-1', '2026-12-24T08:00:00Z', 'CREATE', 'person', 'hash')"""
+        )
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute("UPDATE audit_events SET action = 'ALTER' WHERE id = 'audit-1'")
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            connection.execute("DELETE FROM audit_events WHERE id = 'audit-1'")
+    finally:
+        connection.close()
