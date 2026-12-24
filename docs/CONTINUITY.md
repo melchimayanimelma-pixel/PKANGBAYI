@@ -31,7 +31,7 @@
 - Compilation et tests Windows via GitHub Actions ; installateur Windows (Inno Setup) après validation.
 - Ces choix sont initiaux et doivent être documentés avant tout changement.
 
-## Références juridiques déjà identifiées — à contrôler avant implémentation
+## Références juridiques identifiées — à contrôler avant implémentation
 1. Loi n° 23/028 du 15 juin 2023 déterminant les principes fondamentaux relatifs au régime pénitentiaire.
 2. Arrêté ministériel n° 116/CAB/ME/MIN/J&GS/2019 du 17 avril 2019 portant règlement d'ordre intérieur des établissements pénitentiaires modèle type.
 3. La compatibilité de chaque disposition de 2019 avec la loi de 2023 doit être vérifiée. L'article 29 de la loi de 2023 abroge les dispositions antérieures contraires ; ne pas supposer que tout le texte de 2019 reste applicable.
@@ -44,12 +44,20 @@
 - Magistrats, commissions, santé, surveillance, économat et autres services conservent leurs compétences propres.
 - Toute attribution ambiguë doit rester « à confirmer » dans la matrice juridique.
 
-## État du dépôt
+## État du dépôt au 24 décembre 2026
 - Dépôt privé créé et accès vérifié.
 - Branche `main` initialisée avec README.
 - Branche `develop` créée à partir de `main`.
-- Le présent ensemble constitue le socle documentaire initial ; aucune fonctionnalité métier n'est encore déclarée terminée.
+- Socle documentaire ajouté dans `docs/`.
+- README enrichi avec objectifs, principes et liens documentaires.
+- Pipeline CI Windows initial ajouté.
+- Dépendances Python et premier test de structure documentaire ajoutés.
+- Aucun module métier n'est encore déclaré terminé.
 - Aucun installateur Windows n'est encore produit ni validé.
+
+## Commits connus
+- Branche `develop`, initialisation documentaire et CI : consulter l'historique GitHub pour le HEAD courant.
+- Dernier commit connu après mise à jour du README : `84a225894a972dac5fd174e87fed60fa64ed2abf` ; des mises à jour de continuité/journal suivent cette entrée.
 
 ## Règles de travail
 1. Lire ce document, puis PROJECT_SPEC, LEGAL_MATRIX, ARCHITECTURE, DEVELOPMENT_LOG et NEXT_STEPS.
@@ -61,11 +69,11 @@
 7. Tout changement juridique doit citer la source et être marqué comme vérifié, à vérifier ou à valider par une autorité compétente.
 
 ## État courant et reprise
-- Dernière étape : création du dépôt et branche `develop`, puis ajout du socle documentaire initial.
+- Dernière étape : dépôt et branche de développement vérifiés ; documentation initiale, README, dépendances, pipeline CI et test de structure publiés sur `develop`.
 - Fonctionnalités métier achevées : aucune à ce stade.
-- Tests exécutés : aucun test applicatif à ce stade.
+- Tests exécutés localement : aucun ; le pipeline GitHub Actions doit encore être observé.
 - Blocages : vérifier les sources juridiques officielles et définir les responsabilités exactes avant de coder les workflows sensibles.
-- Prochaine action : consolider la matrice juridique à partir des textes officiels, puis inspecter les anciens prototypes PrisonTech disponibles avant de sélectionner le code réutilisable.
+- Prochaine action : lancer/contrôler la CI Windows, puis consolider la matrice juridique à partir des textes officiels et inspecter les anciens prototypes PrisonTech disponibles avant de sélectionner le code réutilisable.
 
 ## Instructions pour une nouvelle conversation
-Demander à l'assistant de consulter le dépôt GitHub PKANGBAYI, lire d'abord `docs/CONTINUITY.md`, puis les autres documents de `docs/`. Reprendre exactement à la section « État courant et reprise ». Ne pas redemander à l'utilisateur les décisions déjà consignées. Vérifier le dernier commit et l'état réel du code avant toute modification.
+Consulter le dépôt GitHub PKANGBAYI, lire d'abord `docs/CONTINUITY.md`, puis les autres documents de `docs/`. Vérifier le dernier commit, les branches et les exécutions CI avant de modifier quoi que ce soit. Reprendre exactement à la section « État courant et reprise ». Ne pas redemander à l'utilisateur les décisions déjà consignées.
