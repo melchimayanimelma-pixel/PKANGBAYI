@@ -54,7 +54,16 @@ def seeded_database(tmp_path):
                    '2026-12-24T08:00:00Z')""",
         (actor,),
     )
-    return connection, facility, person, penal_file, title, actor
+    role = new_id()
+    connection.execute("INSERT INTO roles(id, role_code, role_name) VALUES (?, 'greffier_test', 'Greffier test')", (role,))
+    connection.execute("INSERT INTO user_roles(user_id, role_id) VALUES (?, ?)", (actor, role))
+    permission_ids = {}
+    for code in REQUIRED_PERMISSIONS:
+        pid = new_id()
+        permission_ids[code] = pid
+        connection.execute("INSERT INTO permissions(id, permission_code, description) VALUES (?, ?, ?)", (pid, code, code))
+        connection.execute("INSERT INTO role_permissions(role_id, permission_id) VALUES (?, ?)", (role, pid))
+    return connection, facility, person, penal_file, title, actor, role, permission_ids
 
 
 def perform(connection, facility, person, penal_file, title, actor, **overrides):
@@ -64,7 +73,6 @@ def perform(connection, facility, person, penal_file, title, actor, **overrides)
         "penal_file_id": penal_file,
         "detention_title_id": title,
         "actor_id": actor,
-        "permissions": REQUIRED_PERMISSIONS,
         "admitted_at": "2026-12-24T09:00:00+01:00",
         "admission_authority": "Autorité judiciaire fictive",
         "reason": "Test avec données fictives",
@@ -75,7 +83,7 @@ def perform(connection, facility, person, penal_file, title, actor, **overrides)
 
 
 def test_finalizes_admission_and_assigns_number(tmp_path):
-    connection, facility, person, penal_file, title, actor = seeded_database(tmp_path)
+    connection, facility, person, penal_file, title, actor, role, permission_ids = seeded_database(tmp_path)
     try:
         result = perform(connection, facility, person, penal_file, title, actor)
         assert result["register_number"] == 1
@@ -94,8 +102,6 @@ def test_rejects_unverified_title_without_consuming_number(tmp_path):
         )
         with pytest.raises(AdmissionError, match="human-verified"):
             perform(connection, facility, person, penal_file, title, actor)
-        assert perform(connection, facility, person, penal_file, title, actor,
-                       permissions=REQUIRED_PERMISSIONS) is not None if False else True
         row = connection.execute(
             "SELECT next_value FROM number_sequences WHERE facility_id = ?", (facility,)
         ).fetchone()
@@ -107,8 +113,10 @@ def test_rejects_unverified_title_without_consuming_number(tmp_path):
 def test_rejects_missing_permission(tmp_path):
     connection, facility, person, penal_file, title, actor = seeded_database(tmp_path)
     try:
+        connection.execute("DELETE FROM role_permissions WHERE role_id = ? AND permission_id = ?",
+                           (role, permission_ids["committal.register"]))
         with pytest.raises(AdmissionError, match="Missing permissions"):
-            perform(connection, facility, person, penal_file, title, actor, permissions={"committal.register"})
+            perform(connection, facility, person, penal_file, title, actor)
     finally:
         connection.close()
 
