@@ -110,3 +110,9 @@ Consulter le dépôt GitHub PKANGBAYI, lire d'abord `docs/CONTINUITY.md`, puis l
 - Résultat local vérifié dans un environnement Linux/Python 3.13 : 5 tests réussis. Ce résultat local ne remplace pas la validation CI Windows.
 - CI : aucun résultat de workflow n'a été retourné pour le dernier commit lors de la vérification ; ne pas déclarer le contrôle Windows réussi tant qu'une exécution GitHub Actions n'est pas visible.
 - Le socle est un prototype technique de développement, non une version exploitable en prison. Il manque notamment les services métier, l'interface, l'authentification réelle, les permissions appliquées, le stockage sécurisé des pièces, les sauvegardes et la validation juridique.
+
+
+## Précision sur l'article 9 de l'arrêté 116/2019
+- La reproduction consultée place effectivement le dernier tiret « rapporter à l'autorité supérieure le secrétariat, la comptabilité, l'économat » dans la liste introduite par « Le service du greffe est chargé de ».
+- Correction de la matrice : rattachement textuel à la liste du greffe constaté ; interprétation du verbe « rapporter » non résolue. Cette phrase ne prouve pas que le greffe gère les services secrétariat, comptabilité ou économat.
+- Ne pas construire de module comptable/économat dans le périmètre greffe sur ce seul fondement. Demander une clarification officielle.
