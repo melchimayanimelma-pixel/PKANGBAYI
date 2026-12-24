@@ -1,4 +1,4 @@
-name: PKANGBAYI Windows CI
+name: PKANGBAYI Windows 1607 compatible CI
 
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.10"
           cache: "pip"
       - name: Install dependencies
         run: |
