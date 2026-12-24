@@ -90,3 +90,14 @@ Pour chaque étape, consigner :
 - Tests prévus : succès, titre non vérifié, permissions manquantes, titre expiré, doublon, rollback.
 - Réserve : les permissions sont passées au service par le code appelant ; il faut construire l'authentification et l'autorisation réelles avant toute mise en production.
 - CI Windows non confirmée pour ces commits ; aucune validation sur Windows annoncée.
+
+
+## Flux de documents et titres de détention — 24 décembre 2026
+
+- Ajout de `app/services/security.py` : permissions dérivées des tables locales de rôles et permissions, vérification du compte actif.
+- Le service d'admission a été modifié pour ne plus recevoir une liste de permissions depuis l'interface. L'inscription n'est plus enregistrée comme « vérifiée » par son propre auteur.
+- Ajout de `app/services/title_workflow.py` : métadonnées de documents, contrôle de chemin relatif, empreinte SHA-256, vérification indépendante des documents, création de titre à vérifier et confirmation par un autre utilisateur.
+- Ajout de tests dans `tests/test_title_workflow.py` : séparation déposant/vérificateur, séparation créateur/confirmateur, chemin traversal, et interdiction d'utiliser une pièce non vérifiée.
+- Documentation ajoutée : `docs/TITLE_WORKFLOW.md` ; feuille de route et continuité mises à jour.
+- CI Windows run 43 : succès pour les tests d'admission. CI Windows run 44 : en cours lors de la mise à jour ; ne pas annoncer les tests de titres réussis avant son résultat.
+- Limites : pas de stockage physique/chiffré des fichiers, pas encore de session d'authentification complète, pas d'interface, pas d'installateur. Services de développement uniquement, données fictives.
