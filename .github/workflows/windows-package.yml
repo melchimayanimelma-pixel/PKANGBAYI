@@ -33,23 +33,31 @@ jobs:
           New-Item -ItemType Directory -Force -Path installer | Out-Null
           Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "installer/vc_redist.x64.exe"
           if ((Get-Item "installer/vc_redist.x64.exe").Length -lt 1000000) { throw "Téléchargement Visual C++ incomplet." }
-      - name: Vérifier le démarrage dans un environnement Windows propre
-        shell: pwsh
-        run: |
-          $exe = (Resolve-Path "dist/PKANGBAYI/PKANGBAYI.exe").Path
-          $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
-          Start-Sleep -Seconds 10
-          if ($process.HasExited) { throw "PKANGBAYI s’est fermé au démarrage (code $($process.ExitCode))." }
-          Stop-Process -Id $process.Id -Force
       - name: Installer Inno Setup
         run: choco install innosetup --yes --no-progress
       - name: Créer l'installateur Windows
         shell: pwsh
         run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $iscc = "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe"
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
           & $iscc "installer/PKANGBAYI.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+      - name: Tester le véritable installateur et le chargement de Qt
+        shell: pwsh
+        run: |
+          $installer = (Resolve-Path "dist-installer/PKANGBAYI-Setup-0.1.0.exe").Path
+          $target = Join-Path $env:RUNNER_TEMP "PKANGBAYI-test-install"
+          $marker = Join-Path $env:RUNNER_TEMP "pkangbai-qt-self-test.txt"
+          $install = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$target") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "L'installation silencieuse a échoué : $($install.ExitCode)" }
+          $exe = Join-Path $target "PKANGBAYI.exe"
+          if (!(Test-Path $exe)) { throw "PKANGBAYI.exe absent après installation." }
+          Remove-Item $marker -Force -ErrorAction SilentlyContinue
+          $test = Start-Process -FilePath $exe -ArgumentList @("--self-test-qt", $marker) -WorkingDirectory $target -Wait -PassThru
+          if (!(Test-Path $marker)) { throw "Le test Qt n'a produit aucun rapport. Code : $($test.ExitCode)" }
+          $report = Get-Content $marker -Raw
+          if ($test.ExitCode -ne 0 -or !$report.StartsWith("OK Qt")) { throw "Échec du chargement Qt dans l'application installée : $report" }
+          Write-Host $report
       - name: Publier l'installateur Windows
         uses: actions/upload-artifact@v4
         with:
