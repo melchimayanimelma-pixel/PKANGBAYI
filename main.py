@@ -11,7 +11,7 @@ def main() -> int:
     app.setOrganizationName("PKANGBAYI")
     data_root = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
     data_root.mkdir(parents=True, exist_ok=True)
-    database_path = data_root / "pkangbaye.sqlite3"
+    database_path = data_root / "pkangbayi.sqlite3"
     try:
         initialize_database(database_path)
     except Exception as exc:
