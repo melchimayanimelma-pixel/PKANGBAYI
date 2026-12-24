@@ -101,3 +101,10 @@ Pour chaque étape, consigner :
 - Documentation ajoutée : `docs/TITLE_WORKFLOW.md` ; feuille de route et continuité mises à jour.
 - CI Windows run 43 : succès pour les tests d'admission. CI Windows run 44 : en cours lors de la mise à jour ; ne pas annoncer les tests de titres réussis avant son résultat.
 - Limites : pas de stockage physique/chiffré des fichiers, pas encore de session d'authentification complète, pas d'interface, pas d'installateur. Services de développement uniquement, données fictives.
+
+
+## Exigence matérielle — contrôle manuel sans biométrie — 24 décembre 2026
+- Décision utilisateur : aucun scanner d'empreintes digitales ni appareil photo disponible ; ils ne doivent pas être des prérequis.
+- Les contrôles documentaires et titres doivent être faisables manuellement à partir des pièces papier, avec comparaison des mentions et saisie des résultats.
+- Clarification : SHA-256 est une empreinte cryptographique informatique du fichier, non une empreinte digitale humaine.
+- Une éventuelle capture photo/biométrie demeure facultative ; les signatures ou empreintes demandées sur papier restent des gestes physiques indépendants de l'application.
