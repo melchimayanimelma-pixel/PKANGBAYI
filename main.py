@@ -6,7 +6,7 @@ from pathlib import Path
 
 def _run_qt_self_test() -> int:
     """Verify that the frozen executable can load Qt 5 and create a Qt widget."""
-    marker = Path(sys.argv[2]) if len(sys.argv) > 2 else Path.cwd() / "pkangbai_qt_self_test.txt"
+    marker = Path(sys.argv[2]) if len(sys.argv) > 2 else Path.cwd() / "pkangbayi_qt_self_test.txt"
     try:
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide2.QtCore import qVersion
@@ -39,7 +39,7 @@ def main() -> int:
     app.setOrganizationName("PKANGBAYI")
     data_root = Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))
     data_root.mkdir(parents=True, exist_ok=True)
-    database_path = data_root / "pkangbai.sqlite3"
+    database_path = data_root / "pkangbayi.sqlite3"
     try:
         initialize_database(database_path)
     except Exception as exc:
