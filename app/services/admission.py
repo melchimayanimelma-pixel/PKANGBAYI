@@ -9,8 +9,9 @@ import hashlib
 import json
 import sqlite3
 from datetime import date, datetime, timezone
-from typing import Iterable
 from uuid import uuid4
+
+from app.services.security import require_permissions, AuthorizationError
 
 
 class AdmissionError(ValueError):
@@ -91,7 +92,6 @@ def finalize_admission(
     penal_file_id: str,
     detention_title_id: str,
     actor_id: str,
-    permissions: Iterable[str],
     admitted_at: str,
     admission_authority: str,
     reason: str,
@@ -99,13 +99,9 @@ def finalize_admission(
 ) -> dict:
     """Atomically create a committal record, event, and audit event.
 
-    The caller must supply permissions from an authenticated session, never
-    from an unchecked UI field. A title must already be human-verified.
+    Permissions are resolved from local account-role-permission tables.
+    The UI cannot supply or override them. A title must already be human-verified.
     """
-    granted = set(permissions)
-    missing = REQUIRED_PERMISSIONS - granted
-    if missing:
-        raise AdmissionError("Missing permissions: " + ", ".join(sorted(missing)))
     if not reason.strip():
         raise AdmissionError("A reason/context is required for the audit trail")
     if not admission_authority.strip():
@@ -114,6 +110,11 @@ def finalize_admission(
     admitted_dt = _parse_instant(admitted_at, "admitted_at")
     timestamp = now or _utc_now()
     registered_dt = _parse_instant(timestamp, "now")
+
+    try:
+        require_permissions(connection, actor_id, REQUIRED_PERMISSIONS)
+    except AuthorizationError as exc:
+        raise AdmissionError(str(exc)) from exc
 
     connection.execute("BEGIN IMMEDIATE")
     try:
@@ -235,7 +236,7 @@ def finalize_admission(
             (
                 event_id, penal_file_id, person_id, admitted_dt.isoformat(), timestamp,
                 f"Inscription au registre d'écrou n° {register_number}",
-                actor_id, actor_id,
+                actor_id, None,
             ),
         )
         _append_audit(
