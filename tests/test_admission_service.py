@@ -95,7 +95,7 @@ def test_finalizes_admission_and_assigns_number(tmp_path):
 
 
 def test_rejects_unverified_title_without_consuming_number(tmp_path):
-    connection, facility, person, penal_file, title, actor = seeded_database(tmp_path)
+    connection, facility, person, penal_file, title, actor, role, permission_ids = seeded_database(tmp_path)
     try:
         connection.execute(
             "UPDATE detention_titles SET title_status = 'to_verify' WHERE id = ?", (title,)
