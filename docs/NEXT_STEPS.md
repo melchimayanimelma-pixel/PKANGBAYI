@@ -19,9 +19,9 @@ Ordre de travail prévu ; l'ordre peut évoluer si une vérification juridique l
 ## État immédiat
 - CI Windows : dernière exécution vérifiée réussie, mais un seul test de structure documentaire.
 - Matrice juridique : version de travail 0.2, 26 exigences ; article 27 précisé avec les destinataires des copies et le rapport du directeur.\n- Modèle de données : première proposition dans `docs/DATA_MODEL.md`, non encore implémentée ni validée.
-- Modules applicatifs : non commencés.
+- Socle SQLite initial : créé, avec 5 tests locaux réussis ; CI Windows du dernier commit à confirmer.\n- Modules métier et interface : non commencés.
 - Installateur Windows : non construit.
-- Prochaine action : obtenir le modèle papier effectivement utilisé du registre d'écrou et de la fiche individuelle, faire valider le modèle de données par un greffier/juriste, puis préparer les migrations et tests SQLite.
+- Prochaine action : vérifier l'exécution CI Windows, puis implémenter les services métier d'identité/dossier/titre/admission sur données fictives ; faire valider les formulaires papier et les règles légales avant de rendre l'admission opérationnelle.
 
 ## Règle
 Ne pas automatiser une décision judiciaire ou administrative. Ne pas traiter une source secondaire comme un exemplaire authentique. Ne pas utiliser de données réelles de détenus pendant le développement.
