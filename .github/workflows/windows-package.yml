@@ -23,6 +23,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+      - name: Vérifier la boucle événementielle PySide2
+        shell: pwsh
+        run: |
+          $source = Get-Content "main.py" -Raw
+          if ($source -notmatch 'return app\.exec_\(\)') { throw "La boucle Qt doit utiliser app.exec_() avec PySide2." }
+          if ($source -match 'return app\.exec\(\)') { throw "Appel incompatible app.exec() détecté." }
       - name: Exécuter tous les tests
         run: python -m pytest -q tests
       - name: Vérifier qu'aucun import Qt 6 ne subsiste
