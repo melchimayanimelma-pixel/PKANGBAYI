@@ -57,3 +57,11 @@ Pour chaque étape, consigner :
 - Ambiguïté du dernier tiret de l'article 9 de l'arrêté 2019 isolée ; comptabilité/économat non attribués au greffe.
 - Limite : sources secondaires/reproductions consultées, pas encore de contrôle matériel des exemplaires authentiques du Journal officiel ; aucun avis juridique ni validation de conformité.
 - Prochaine étape : authentification des textes et définition du modèle de données du registre d'écrou/dossier individuel, sans commencer l'automatisation des règles sensibles.
+
+
+## Modèle de données initial — 24 décembre 2026
+- Ajout de `docs/DATA_MODEL.md` (conception 0.1) : entités Personne, Affaire, Décision, Titre de détention, Dossier pénal, Écrou, Document, Événement, Alerte, Utilisateur et Audit.
+- Principes : séparation des concepts juridiques, séquence d'écrou atomique et non réutilisable, corrections par traces, source documentaire obligatoire, contrôles d'accès dans les services.
+- Ajustement de `docs/LEGAL_MATRIX.md` : LEG-21 décrit les destinataires des copies de l'avis de l'article 27 et le rapport du directeur à l'arrivée du terme.
+- Mise à jour de `docs/NEXT_STEPS.md` : prochaine étape = obtenir les modèles papier et faire valider le modèle avant migrations SQLite.
+- Pas de code applicatif, migration, test métier ou installateur produit à cette étape.
