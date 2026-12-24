@@ -26,7 +26,7 @@ jobs:
       - name: Exécuter tous les tests
         run: python -m pytest -q tests
       - name: Construire l'exécutable Windows
-        run: pyinstaller --noconfirm --clean --onefile --windowed --name PKANGBAYI --collect-all PySide6 --collect-all shiboken6 --add-data "app/database/migrations;app/database/migrations" main.py
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name PKANGBAYI --add-data "app/database/migrations;app/database/migrations" main.py
       - name: Préparer le runtime Microsoft Visual C++ x64
         shell: pwsh
         run: Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile "installer/vc_redist.x64.exe"
@@ -49,9 +49,7 @@ jobs:
       - name: Publier l'installateur et l'exécutable
         uses: actions/upload-artifact@v4
         with:
-          name: PKANGBAYI-Windows
-          path: |
-            dist-installer/PKANGBAYI-Setup-0.1.0.exe
-            dist/PKANGBAYI.exe
+          name: PKANGBAYI-Windows-Installer
+          path: dist-installer/PKANGBAYI-Setup-0.1.0.exe
           if-no-files-found: error
           retention-days: 30
