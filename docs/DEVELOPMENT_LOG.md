@@ -75,3 +75,8 @@ Pour chaque étape, consigner :
 - Tests exécutés localement : 5 réussis (création du schéma, idempotence, intégrité référentielle, séquence, audit append-only).
 - Limite : exécution locale Linux/Python 3.13, pas encore de résultat CI Windows visible ; tests de services métier non écrits.
 - Pas d'interface, d'installateur, de sauvegarde chiffrée ni de module admission prêt à l'emploi.
+
+
+## Précision juridique — article 9 de l'arrêté 116/2019
+- La matrice LEG-06 a été corrigée : le dernier tiret est bien situé dans la liste des tâches du greffe dans la reproduction ; le sens exact de « rapporter » reste incertain. Il ne justifie pas de confier au greffe la gestion du secrétariat, de la comptabilité ou de l'économat.
+- Source textuelle consultée : reproduction PDF de l'arrêté, article 9.
