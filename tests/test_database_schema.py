@@ -1,0 +1,83 @@
+import sqlite3
+
+import pytest
+
+from app.database import allocate_register_number, initialize_database, open_database
+from app.database.connection import new_id
+
+
+def test_initial_schema_creates_core_tables(tmp_path):
+    database = tmp_path / "pkangb ay i.sqlite3"
+    initialize_database(database)
+    connection = open_database(database)
+    try:
+        names = {
+            row["name"]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        assert {
+            "persons",
+            "penal_files",
+            "detention_titles",
+            "committal_records",
+            "documents",
+            "audit_events",
+            "legal_alerts",
+            "schema_migrations",
+        }.issubset(names)
+        assert connection.execute(
+            "SELECT version FROM schema_migrations"
+        ).fetchone()["version"] == 1
+    finally:
+        connection.close()
+
+
+def test_register_number_is_sequential_and_not_reused(tmp_path):
+    database = tmp_path / "pkangb ay i.sqlite3"
+    initialize_database(database)
+    connection = open_database(database)
+    try:
+        facility_id = new_id()
+        connection.execute(
+            """INSERT INTO facilities(id, official_name, facility_type, created_at)
+               VALUES (?, 'Établissement fictif', 'civil', '2026-12-24T08:00:00Z')""",
+            (facility_id,),
+        )
+        assert allocate_register_number(connection, facility_id) == 1
+        assert allocate_register_number(connection, facility_id) == 2
+        assert allocate_register_number(connection, facility_id) == 3
+    finally:
+        connection.close()
+
+
+def test_foreign_keys_reject_committal_without_person(tmp_path):
+    database = tmp_path / "pkangb ay i.sqlite3"
+    initialize_database(database)
+    connection = open_database(database)
+    try:
+        with pytest.raises(sqlite3.IntegrityError):
+            connection.execute(
+                """INSERT INTO committal_records
+                   (id, facility_id, person_id, penal_file_id, detention_title_id,
+                    register_number, admitted_at, registered_at, register_entry_snapshot,
+                    created_at)
+                   VALUES ('x', 'missing-facility', 'missing-person', 'missing-file',
+                           'missing-title', 1, '2026-12-24', '2026-12-24', '{}', '2026-12-24')"""
+            )
+    finally:
+        connection.close()
+
+
+def test_initialization_is_idempotent(tmp_path):
+    database = tmp_path / "pkangb ay i.sqlite3"
+    initialize_database(database)
+    initialize_database(database)
+    connection = open_database(database)
+    try:
+        assert connection.execute(
+            "SELECT COUNT(*) AS n FROM schema_migrations"
+        ).fetchone()["n"] == 1
+    finally:
+        connection.close()
