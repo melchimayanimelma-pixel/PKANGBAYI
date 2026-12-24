@@ -65,3 +65,13 @@ Pour chaque étape, consigner :
 - Ajustement de `docs/LEGAL_MATRIX.md` : LEG-21 décrit les destinataires des copies de l'avis de l'article 27 et le rapport du directeur à l'arrivée du terme.
 - Mise à jour de `docs/NEXT_STEPS.md` : prochaine étape = obtenir les modèles papier et faire valider le modèle avant migrations SQLite.
 - Pas de code applicatif, migration, test métier ou installateur produit à cette étape.
+
+
+## Socle SQLite initial et tests — 24 décembre 2026
+- Fichiers ajoutés : app/database/migrations/0001_initial.sql, app/database/connection.py, app/database/__init__.py, app/__init__.py, tests/test_database_schema.py.
+- Tables : établissements, personnes, identifiants, dossiers pénaux, affaires, liaisons personne-affaire, décisions, documents, titres de détention, séquences, écrous, événements, comptes, rôles, permissions, audit et alertes.
+- Numérotation : réservation du prochain numéro par transaction SQLite BEGIN IMMEDIATE ; contrainte unique établissement/numéro ; aucun numéro consommé réattribué par le service.
+- Audit : déclencheurs empêchant modification et suppression des lignes d'audit.
+- Tests exécutés localement : 5 réussis (création du schéma, idempotence, intégrité référentielle, séquence, audit append-only).
+- Limite : exécution locale Linux/Python 3.13, pas encore de résultat CI Windows visible ; tests de services métier non écrits.
+- Pas d'interface, d'installateur, de sauvegarde chiffrée ni de module admission prêt à l'emploi.
