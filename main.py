@@ -5,12 +5,12 @@ from pathlib import Path
 
 
 def _run_qt_self_test() -> int:
-    """Verify that the frozen executable can load QtCore and create a Qt widget."""
+    """Verify that the frozen executable can load Qt 5 and create a Qt widget."""
     marker = Path(sys.argv[2]) if len(sys.argv) > 2 else Path.cwd() / "pkangbai_qt_self_test.txt"
     try:
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        from PySide6.QtCore import qVersion
-        from PySide6.QtWidgets import QApplication, QWidget
+        from PySide2.QtCore import qVersion
+        from PySide2.QtWidgets import QApplication, QWidget
 
         app = QApplication([])
         widget = QWidget()
@@ -29,17 +29,17 @@ if len(sys.argv) > 1 and sys.argv[1] == "--self-test-qt":
 
 
 def main() -> int:
-    from PySide6.QtCore import QStandardPaths
-    from PySide6.QtWidgets import QApplication, QMessageBox
+    from PySide2.QtCore import QStandardPaths
+    from PySide2.QtWidgets import QApplication, QMessageBox
     from app.database import initialize_database
     from app.ui.main_window import MainWindow
 
     app = QApplication(sys.argv)
     app.setApplicationName("PKANGBAYI")
     app.setOrganizationName("PKANGBAYI")
-    data_root = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
+    data_root = Path(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))
     data_root.mkdir(parents=True, exist_ok=True)
-    database_path = data_root / "pkangbayi.sqlite3"
+    database_path = data_root / "pkangbai.sqlite3"
     try:
         initialize_database(database_path)
     except Exception as exc:
