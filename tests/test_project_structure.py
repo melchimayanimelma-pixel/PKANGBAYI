@@ -11,6 +11,7 @@ def test_project_documentation_exists():
         root / "docs" / "ARCHITECTURE.md",
         root / "docs" / "DEVELOPMENT_LOG.md",
         root / "docs" / "NEXT_STEPS.md",
+        root / "docs" / "DATA_MODEL.md",
     ]
     missing = [str(path.relative_to(root)) for path in required if not path.is_file()]
     assert not missing, f"Documentation files missing: {missing}"
