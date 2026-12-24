@@ -46,3 +46,14 @@ Pour chaque étape, consigner :
 - Modules applicatifs métier : non commencés.
 - Installateur Windows : non construit.
 - Prochaine étape : matrice juridique des responsabilités du greffe, puis modèle de données et premier module vertical registre d'écrou/dossier individuel.
+
+
+## Matrice juridique du greffe — 24 décembre 2026
+- Fichier mis à jour : `docs/LEGAL_MATRIX.md`, version de travail 0.2.
+- 26 exigences (LEG-01 à LEG-26) organisées par fondement, acteur décisionnaire/responsable, rôle du greffe, fonctionnalité et statut.
+- Sources examinées : reproduction de la loi 23/028 de 2023, notice NATLEX/OIT et reproduction PDF de l'arrêté 116/2019.
+- Point critique intégré : article 27 de la loi 23/028 sur la validité du titre d'écrou et l'avis préalable du directeur au magistrat instructeur pour un prévenu.
+- Compatibilité loi 2023 / arrêté 2019 explicitement laissée à vérification ; calculs de peine et décisions de libération bloqués avant validation juridique.
+- Ambiguïté du dernier tiret de l'article 9 de l'arrêté 2019 isolée ; comptabilité/économat non attribués au greffe.
+- Limite : sources secondaires/reproductions consultées, pas encore de contrôle matériel des exemplaires authentiques du Journal officiel ; aucun avis juridique ni validation de conformité.
+- Prochaine étape : authentification des textes et définition du modèle de données du registre d'écrou/dossier individuel, sans commencer l'automatisation des règles sensibles.
