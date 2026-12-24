@@ -47,7 +47,7 @@ def main() -> int:
         return 1
     window = MainWindow(str(database_path))
     window.show()
-    return app.exec()
+    return app.exec_()
 
 
 if __name__ == "__main__":
