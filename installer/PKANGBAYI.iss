@@ -20,8 +20,7 @@ PrivilegesRequired=lowest
 Uninstallable=yes
 
 [Files]
-Source: "..\dist\PKANGBAYI.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
+Source: "..\dist\PKANGBAYI\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\PKANGBAYI"; Filename: "{app}\{#MyAppExeName}"
@@ -31,5 +30,4 @@ Name: "{autodesktop}\PKANGBAYI"; Filename: "{app}\{#MyAppExeName}"; Tasks: deskt
 Name: "desktopicon"; Description: "Créer un raccourci sur le bureau"; GroupDescription: "Raccourcis :"
 
 [Run]
-Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Installation des composants Microsoft Visual C++..."; Flags: waituntilterminated
 Filename: "{app}\{#MyAppExeName}"; Description: "Lancer PKANGBAYI"; Flags: postinstall nowait skipifsilent
