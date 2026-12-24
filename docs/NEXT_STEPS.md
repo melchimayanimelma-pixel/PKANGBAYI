@@ -5,10 +5,10 @@ Ordre de travail prévu ; l'ordre peut évoluer si une vérification juridique l
 1. **Authentifier les sources légales** : contrôler les exemplaires du Journal officiel de la loi 23/028 et de l'arrêté 116/2019, puis vérifier les textes d'application et la compatibilité article par article.
 2. **Compléter la matrice juridique** : confirmer le contenu de l'article 27 de la loi 23/028, la composition et les compétences de la Commission de suivi de l'application des peines, les procédures de permission/libération conditionnelle, et la formulation du dernier tiret de l'article 9 de l'arrêté 2019.
 3. **Répartition des 27 registres** : établir pour chaque registre le service propriétaire, les personnes habilitées à saisir/consulter/valider et le modèle papier officiel.
-4. **Modèle de données** : concevoir identité et homonymes, dossier pénal individuel, titres et décisions, registre d'écrou, transferts, événements, pièces et journal d'audit.
+4. **Modèle de données** : première proposition créée dans `docs/DATA_MODEL.md` pour identité/homonymes, dossier pénal, affaires, titres, décisions, écrou, pièces, alertes et audit. Faire relire et valider les champs et règles par le greffe avant migration SQLite.
 5. **Socle technique** : structure Python/PySide6, configuration, journalisation, migrations SQLite et tests.
 6. **Sécurité** : connexion, comptes, rôles, permissions fines, verrouillage et audit append-only.
-7. **Premier module vertical** : admission sur titre, dossier détenu et registre d'écrou, sur données fictives et avec contrôles juridiques.
+7. **Premier module vertical** : après validation du modèle et du formulaire papier, implémenter l'admission sur titre, le dossier individuel et le registre d'écrou sur données fictives ; tests de permissions, numérotation atomique, correction et audit.
 8. **Échéances** : alertes sur la validité du titre et préparation de l'avis au magistrat selon l'article 27 de la loi 23/028 ; aucune décision automatique.
 9. **Mouvements** : transferts, permissions, hospitalisation, sorties et libération uniquement après validation des circuits juridiques.
 10. **Documents et rapports** : modèles officiels imprimables et rapports autorisés.
@@ -18,10 +18,10 @@ Ordre de travail prévu ; l'ordre peut évoluer si une vérification juridique l
 
 ## État immédiat
 - CI Windows : dernière exécution vérifiée réussie, mais un seul test de structure documentaire.
-- Matrice juridique : version de travail 0.2, 26 exigences documentées.
+- Matrice juridique : version de travail 0.2, 26 exigences ; article 27 précisé avec les destinataires des copies et le rapport du directeur.\n- Modèle de données : première proposition dans `docs/DATA_MODEL.md`, non encore implémentée ni validée.
 - Modules applicatifs : non commencés.
 - Installateur Windows : non construit.
-- Prochaine action : authentifier/contrôler les sources légales et compléter le modèle de données du registre d'écrou/dossier individuel.
+- Prochaine action : obtenir le modèle papier effectivement utilisé du registre d'écrou et de la fiche individuelle, faire valider le modèle de données par un greffier/juriste, puis préparer les migrations et tests SQLite.
 
 ## Règle
 Ne pas automatiser une décision judiciaire ou administrative. Ne pas traiter une source secondaire comme un exemplaire authentique. Ne pas utiliser de données réelles de détenus pendant le développement.
