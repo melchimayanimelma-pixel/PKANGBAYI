@@ -2,18 +2,26 @@
 
 Ordre de travail prévu ; l'ordre peut évoluer si une vérification juridique l'impose.
 
-1. **Vérification du dépôt et des documents** : confirmer la présence de tous les fichiers et enregistrer le commit.
-2. **Sources légales** : retrouver les versions officielles de la loi 23/028 et de l'arrêté 116/2019 ; relever les articles exacts, vérifier les modifications/abrogations et compléter LEGAL_MATRIX.
-3. **Responsabilités du greffe** : établir une matrice tâche → fondement → acteur responsable → validation → preuve documentaire.
-4. **Inspection des anciens prototypes** : examiner PrisonTech_Desktop_v2.zip et PrisonTech_Starter.zip ; ne réutiliser que le code sûr et pertinent.
+1. **Authentifier les sources légales** : contrôler les exemplaires du Journal officiel de la loi 23/028 et de l'arrêté 116/2019, puis vérifier les textes d'application et la compatibilité article par article.
+2. **Compléter la matrice juridique** : confirmer le contenu de l'article 27 de la loi 23/028, la composition et les compétences de la Commission de suivi de l'application des peines, les procédures de permission/libération conditionnelle, et la formulation du dernier tiret de l'article 9 de l'arrêté 2019.
+3. **Répartition des 27 registres** : établir pour chaque registre le service propriétaire, les personnes habilitées à saisir/consulter/valider et le modèle papier officiel.
+4. **Modèle de données** : concevoir identité et homonymes, dossier pénal individuel, titres et décisions, registre d'écrou, transferts, événements, pièces et journal d'audit.
 5. **Socle technique** : structure Python/PySide6, configuration, journalisation, migrations SQLite et tests.
-6. **Sécurité** : connexion, comptes, rôles, permissions et audit.
-7. **Premier module vertical** : dossier détenu + registre d'écrou, sur données fictives et avec contrôles juridiques.
-8. **Mouvements** : admissions, transferts et sorties selon workflows validés.
-9. **Rapports et documents** : modèles conformes et imprimables.
-10. **Sauvegarde/restauration** : USB chiffré et test de restauration.
-11. **Import Access** : lecture seule et prévisualisation.
-12. **Validation Windows** : tests, installateur, installation propre, mise à niveau et restauration.
+6. **Sécurité** : connexion, comptes, rôles, permissions fines, verrouillage et audit append-only.
+7. **Premier module vertical** : admission sur titre, dossier détenu et registre d'écrou, sur données fictives et avec contrôles juridiques.
+8. **Échéances** : alertes sur la validité du titre et préparation de l'avis au magistrat selon l'article 27 de la loi 23/028 ; aucune décision automatique.
+9. **Mouvements** : transferts, permissions, hospitalisation, sorties et libération uniquement après validation des circuits juridiques.
+10. **Documents et rapports** : modèles officiels imprimables et rapports autorisés.
+11. **Sauvegarde/restauration** : USB chiffré, contrôle d'intégrité et test de restauration complet.
+12. **Import Access** : lecture seule, prévisualisation et correspondance des champs.
+13. **Validation Windows** : tests, installateur, installation propre, mise à niveau et restauration.
+
+## État immédiat
+- CI Windows : dernière exécution vérifiée réussie, mais un seul test de structure documentaire.
+- Matrice juridique : version de travail 0.2, 26 exigences documentées.
+- Modules applicatifs : non commencés.
+- Installateur Windows : non construit.
+- Prochaine action : authentifier/contrôler les sources légales et compléter le modèle de données du registre d'écrou/dossier individuel.
 
 ## Règle
-Ne pas avancer vers une automatisation juridique sensible tant que le fondement, l'acteur décisionnaire et le circuit de validation ne sont pas établis.
+Ne pas automatiser une décision judiciaire ou administrative. Ne pas traiter une source secondaire comme un exemplaire authentique. Ne pas utiliser de données réelles de détenus pendant le développement.
