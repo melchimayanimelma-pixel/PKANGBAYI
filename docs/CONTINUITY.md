@@ -127,3 +127,23 @@ Consulter le dépôt GitHub PKANGBAYI, lire d'abord `docs/CONTINUITY.md`, puis l
 - Limite de sécurité importante : les permissions sont actuellement reçues comme argument du service. Elles doivent impérativement provenir d'une session authentifiée vérifiée côté serveur/service ; aucun écran ne doit pouvoir les fournir librement. L'authentification et l'autorisation de production ne sont pas encore implémentées.
 - La fonction ne vérifie pas elle-même la validité juridique d'un titre ; elle exige l'état « confirmed » issu d'une vérification humaine. Aucun usage avec des personnes détenues réelles.
 - CI Windows du commit récent non encore visible dans le connecteur ; tests locaux non exécutés dans cet environnement pour cette série.
+
+
+## Mise à jour technique — services admission, documents et titres — 24 décembre 2026
+
+**État plus récent que les sections historiques ci-dessus : cette section fait foi pour la reprise.**
+
+- HEAD actuel connu sur `develop` : `07726b76f085c6c8385ae18e1836c9ee37f7dabb`.
+- CI Windows run 43 (`51548974383`) : job terminé avec succès. Il a exécuté les tests du service d'admission.
+- Ajout de `app/services/security.py` : résolution des permissions depuis `user_accounts`, `user_roles`, `role_permissions` et `permissions`. Les services ne doivent plus accepter une liste de permissions librement fournie par l'interface.
+- Modification de `app/services/admission.py` : les permissions sont désormais résolues depuis les rôles locaux. Le champ `case_events.verified_by` n'est plus renseigné avec l'auteur de l'inscription ; enregistrer une opération ne signifie pas l'avoir vérifiée.
+- Ajout de `app/services/title_workflow.py` :
+  - `register_document` enregistre les métadonnées d'une pièce déjà placée dans le stockage privé, initialement non vérifiée ;
+  - `verify_document` exige une permission distincte et interdit au déposant de vérifier sa propre pièce ;
+  - `create_detention_title` crée un titre à l'état `to_verify` et exige une pièce vérifiée attachée à la même personne ;
+  - `verify_detention_title` exige une permission distincte et interdit au créateur de confirmer son propre titre.
+- Ajout de `docs/TITLE_WORKFLOW.md` et de `tests/test_title_workflow.py`.
+- CI Windows run 44 (`51549438543`) déclenché après l'ajout des tests de flux documents/titres ; résultat encore en attente lors de la dernière vérification.
+- Limites impératives : pas encore de login/session authentifiée complète ; les permissions DB sont vérifiées mais il faut encore lier les appels à une session créée après authentification Argon2id. `register_document` ne copie ni ne chiffre le fichier ; stockage physique sécurisé, recalcul du SHA-256 à la lecture/restauration, contrôle du chemin et sauvegarde chiffrée restent à construire. Aucun module n'est prêt pour des données réelles.
+- Le statut « confirmé » représente une vérification humaine de la pièce et des mentions ; il ne signifie pas que le logiciel statue sur la validité juridique de l'acte.
+- Prochaine reprise : vérifier le résultat du run 44, corriger les éventuels échecs, puis construire le stockage privé et le login/session avant l'interface. Continuer à utiliser uniquement des données fictives.
