@@ -1,4 +1,4 @@
-from PySide6.QtCore import Qt
+from PySide2.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QMainWindow, QFrame, QHBoxLayout, QVBoxLayout, QWidget, QPushButton, QSizePolicy
 
 class MainWindow(QMainWindow):
