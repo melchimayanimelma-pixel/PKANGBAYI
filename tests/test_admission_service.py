@@ -111,7 +111,7 @@ def test_rejects_unverified_title_without_consuming_number(tmp_path):
 
 
 def test_rejects_missing_permission(tmp_path):
-    connection, facility, person, penal_file, title, actor = seeded_database(tmp_path)
+    connection, facility, person, penal_file, title, actor, role, permission_ids = seeded_database(tmp_path)
     try:
         connection.execute("DELETE FROM role_permissions WHERE role_id = ? AND permission_id = ?",
                            (role, permission_ids["committal.register"]))
@@ -122,7 +122,7 @@ def test_rejects_missing_permission(tmp_path):
 
 
 def test_rejects_expired_title(tmp_path):
-    connection, facility, person, penal_file, title, actor = seeded_database(tmp_path)
+    connection, facility, person, penal_file, title, actor, role, permission_ids = seeded_database(tmp_path)
     try:
         with pytest.raises(AdmissionError, match="expired"):
             perform(connection, facility, person, penal_file, title, actor,
@@ -132,7 +132,7 @@ def test_rejects_expired_title(tmp_path):
 
 
 def test_prevents_duplicate_active_committal(tmp_path):
-    connection, facility, person, penal_file, title, actor = seeded_database(tmp_path)
+    connection, facility, person, penal_file, title, actor, role, permission_ids = seeded_database(tmp_path)
     try:
         perform(connection, facility, person, penal_file, title, actor)
         with pytest.raises(AdmissionError, match="already exists"):
@@ -142,7 +142,7 @@ def test_prevents_duplicate_active_committal(tmp_path):
 
 
 def test_failed_admission_rolls_back_all_writes(tmp_path):
-    connection, facility, person, penal_file, title, actor = seeded_database(tmp_path)
+    connection, facility, person, penal_file, title, actor, role, permission_ids = seeded_database(tmp_path)
     try:
         with pytest.raises(AdmissionError):
             perform(connection, facility, person, penal_file, title, actor, reason=" ")
