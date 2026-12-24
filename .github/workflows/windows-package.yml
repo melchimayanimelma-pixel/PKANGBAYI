@@ -1,4 +1,4 @@
-name: PKANGBAYI - Build Windows et artefact
+name: PKANGBAYI - Windows 1607 Qt5 build
 
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
       - name: Installer Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.10"
           cache: "pip"
       - name: Installer les dépendances
         run: |
@@ -25,8 +25,8 @@ jobs:
           pip install -r requirements.txt
       - name: Exécuter tous les tests
         run: python -m pytest -q tests
-      - name: Construire l'application Windows avec ses bibliothèques Qt
-        run: pyinstaller --noconfirm --clean --onedir --windowed --name PKANGBAYI --collect-all PySide6 --collect-all shiboken6 --add-data "app/database/migrations;app/database/migrations" main.py
+      - name: Construire PKANGBAYI pour Windows 1607 avec Qt 5
+        run: pyinstaller --noconfirm --clean --onedir --windowed --name PKANGBAYI --collect-all PySide2 --collect-all shiboken2 --add-data "app/database/migrations;app/database/migrations" main.py
       - name: Télécharger le runtime Microsoft Visual C++ x64
         shell: pwsh
         run: |
