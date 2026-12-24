@@ -79,3 +79,13 @@
 
 ## Instructions pour une nouvelle conversation
 Consulter le dépôt GitHub PKANGBAYI, lire d'abord `docs/CONTINUITY.md`, puis les autres documents de `docs/`. Vérifier le dernier commit, les branches et les exécutions CI avant de modifier quoi que ce soit. Reprendre exactement à la section « État courant et reprise ». Ne pas redemander à l'utilisateur les décisions déjà consignées.
+
+
+## Matrice juridique — avancement du 24 décembre 2026
+- `docs/LEGAL_MATRIX.md` est désormais développée en version de travail 0.2 : 26 exigences (LEG-01 à LEG-26), acteurs, rôle du greffe, fonctionnalités proposées et statut juridique.
+- Sources consultées : loi n° 23/028 du 15 juin 2023 (reproduction consultée ; NATLEX/OIT indique entrée en vigueur le 7 août 2023) et arrêté ministériel 116/CAB/ME/MIN/J&GS/2019 (reproduction PDF indiquant publication au J.O.RDC du 15 mai 2019, n° 10, col. 57).
+- Point majeur : l'article 27 de la loi 23/028 prévoit la libération à l'expiration de la validité du titre justifiant l'écrou et un avis préalable du directeur au magistrat instructeur deux jours avant l'expiration pour un prévenu. L'automatisation doit rester une alerte/préparation, jamais une décision du logiciel.
+- L'article 29 de la loi 23/028 abroge les dispositions antérieures contraires : chaque article de l'arrêté 2019 doit être contrôlé à la lumière de la loi 2023.
+- L'article 9, dernier tiret, de l'arrêté 2019 est ambigu dans la reproduction (« rapporter à l'autorité supérieure le secrétariat, la comptabilité, l'économat ») ; ne pas attribuer ces tâches au greffe sans vérification de l'original.
+- Les 27 registres de l'article 32 sont des registres institutionnels ; le service propriétaire de chacun reste à identifier.
+- Les exemplaires authentiques du Journal officiel et les textes d'application restent à authentifier/contrôler. Aucun statut « validé » ne doit être revendiqué à ce stade.
