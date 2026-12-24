@@ -271,3 +271,15 @@ CREATE INDEX IF NOT EXISTS idx_committals_person ON committal_records(person_id,
 CREATE INDEX IF NOT EXISTS idx_events_file ON case_events(penal_file_id, occurred_at);
 CREATE INDEX IF NOT EXISTS idx_alerts_status_trigger ON legal_alerts(status, trigger_at);
 CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_events(entity_type, entity_id, occurred_at_utc);
+
+CREATE TRIGGER IF NOT EXISTS audit_events_no_update
+BEFORE UPDATE ON audit_events
+BEGIN
+    SELECT RAISE(ABORT, 'audit_events are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS audit_events_no_delete
+BEFORE DELETE ON audit_events
+BEGIN
+    SELECT RAISE(ABORT, 'audit_events are append-only');
+END;
