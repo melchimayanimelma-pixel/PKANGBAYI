@@ -37,27 +37,30 @@
 3. La compatibilité de chaque disposition de 2019 avec la loi de 2023 doit être vérifiée. L'article 29 de la loi de 2023 abroge les dispositions antérieures contraires ; ne pas supposer que tout le texte de 2019 reste applicable.
 4. Le Journal officiel est la référence d'autorité. Toute règle juridique codée doit avoir une source, un article, un statut de vérification et une validation.
 5. Les registres papier éventuellement obligatoires ne sont pas réputés remplacés par l'application sans confirmation officielle.
+6. Sources de travail repérées : reproduction du Journal officiel de l'arrêté 116/2019 sur Droit Congolais ; notice NATLEX de l'OIT pour la loi 23/028 ; reproduction du texte de la loi indiquant 30 articles et sa référence au Journal officiel. Il faut encore obtenir/contrôler les exemplaires officiels complets et la compatibilité article par article.
 
 ## Répartition des responsabilités
-- Le greffe suit les dossiers pénaux et judiciaires, tient les informations et registres relevant de ses attributions, prépare les actes et suit les échéances.
-- La direction conserve les pouvoirs et responsabilités qui lui sont attribués par les textes.
+- L'article 9 de l'arrêté 116/2019 attribue au greffe le suivi journalier des dossiers judiciaires et pénitentiaires, l'application/suivi des peines, l'organisation des transferts, la préparation des fiches de proposition de libération conditionnelle et des demandes de grâce, ainsi que le suivi de la régularisation des détentions préventives. Cette attribution reste à contrôler au regard de la loi 23/028 et des textes d'application.
+- Le directeur conserve les pouvoirs et responsabilités qui lui sont attribués par les textes, notamment ceux décrits aux articles 6 à 8 de l'arrêté 116/2019 sous réserve de compatibilité.
 - Magistrats, commissions, santé, surveillance, économat et autres services conservent leurs compétences propres.
 - Toute attribution ambiguë doit rester « à confirmer » dans la matrice juridique.
+- Le logiciel peut préparer, enregistrer, notifier et tracer ; il ne peut ni décider d'une libération, ni créer un titre de détention, ni modifier une décision judiciaire.
 
 ## État du dépôt au 24 décembre 2026
-- Dépôt privé créé et accès vérifié.
-- Branche `main` initialisée avec README.
-- Branche `develop` créée à partir de `main`.
-- Socle documentaire ajouté dans `docs/`.
-- README enrichi avec objectifs, principes et liens documentaires.
-- Pipeline CI Windows initial ajouté.
-- Dépendances Python et premier test de structure documentaire ajoutés.
+- Dépôt privé accessible ; branche `develop` créée depuis `main`.
+- Documentation initiale, README, dépendances, pipeline CI Windows et premier test de structure publiés sur `develop`.
+- CI Windows, exécution n° 7 (commit `b503311896445361755673cdb34f709013655847`) : succès ; dépendances installées ; Pytest indique `1 passed in 0.02s`.
+- Le test actuel ne valide que la structure documentaire ; il ne valide aucune fonction métier.
+- Prototype historique `PrisonTech_Desktop_v2.zip` inspecté : UI PySide6, SQLite, comptes, Argon2id, journal d'audit, permissions simples et lecteur Access en lecture seule. C'est un prototype de départ uniquement.
+- Limites constatées dans le prototype : rôles/permissions trop rudimentaires, rôle principal avec accès universel, modèle de données détenu/dossier très incomplet, absence de sauvegarde/restauration chiffrée, absence de workflows métier complets et de tests fonctionnels ; ne pas utiliser avec des données réelles.
+- `PrisonTech_Starter.zip` contient une base plus ancienne et plus réduite ; privilégier l'étude de Desktop_v2, sans copier aveuglément.
 - Aucun module métier n'est encore déclaré terminé.
 - Aucun installateur Windows n'est encore produit ni validé.
 
-## Commits connus
-- Branche `develop`, initialisation documentaire et CI : consulter l'historique GitHub pour le HEAD courant.
-- Dernier commit connu après mise à jour du README : `84a225894a972dac5fd174e87fed60fa64ed2abf` ; des mises à jour de continuité/journal suivent cette entrée.
+## Commits et CI
+- Dernier commit connu sur `develop` avant cette mise à jour documentaire : `b503311896445361755673cdb34f709013655847`.
+- Exécution CI n° 7 : https://github.com/melchimayanimelma-pixel/PKANGBAYI/actions/runs/51546304800
+- Consulter l'historique GitHub pour le HEAD courant après cette mise à jour.
 
 ## Règles de travail
 1. Lire ce document, puis PROJECT_SPEC, LEGAL_MATRIX, ARCHITECTURE, DEVELOPMENT_LOG et NEXT_STEPS.
@@ -69,11 +72,10 @@
 7. Tout changement juridique doit citer la source et être marqué comme vérifié, à vérifier ou à valider par une autorité compétente.
 
 ## État courant et reprise
-- Dernière étape : dépôt et branche de développement vérifiés ; documentation initiale, README, dépendances, pipeline CI et test de structure publiés sur `develop`.
-- Fonctionnalités métier achevées : aucune à ce stade.
-- Tests exécutés localement : aucun ; le pipeline GitHub Actions doit encore être observé.
-- Blocages : vérifier les sources juridiques officielles et définir les responsabilités exactes avant de coder les workflows sensibles.
-- Prochaine action : lancer/contrôler la CI Windows, puis consolider la matrice juridique à partir des textes officiels et inspecter les anciens prototypes PrisonTech disponibles avant de sélectionner le code réutilisable.
+- Étape terminée : CI Windows fonctionnelle avec un test de structure réussi ; prototypes historiques examinés.
+- Prochaine étape prioritaire : compléter la matrice des tâches du greffe à partir des textes intégraux officiels, article par article, en distinguant les tâches propres au greffe, celles de la direction et celles des autres services ; vérifier les conflits éventuels avec la loi 23/028.
+- Ensuite : définir le modèle de données et les workflows du registre d'écrou/dossier individuel, puis créer le squelette applicatif testable.
+- Ne pas commencer par une interface complète ni automatiser les décisions juridiques avant cette validation.
 
 ## Instructions pour une nouvelle conversation
 Consulter le dépôt GitHub PKANGBAYI, lire d'abord `docs/CONTINUITY.md`, puis les autres documents de `docs/`. Vérifier le dernier commit, les branches et les exécutions CI avant de modifier quoi que ce soit. Reprendre exactement à la section « État courant et reprise ». Ne pas redemander à l'utilisateur les décisions déjà consignées.
