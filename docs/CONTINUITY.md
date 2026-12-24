@@ -116,3 +116,14 @@ Consulter le dépôt GitHub PKANGBAYI, lire d'abord `docs/CONTINUITY.md`, puis l
 - La reproduction consultée place effectivement le dernier tiret « rapporter à l'autorité supérieure le secrétariat, la comptabilité, l'économat » dans la liste introduite par « Le service du greffe est chargé de ».
 - Correction de la matrice : rattachement textuel à la liste du greffe constaté ; interprétation du verbe « rapporter » non résolue. Cette phrase ne prouve pas que le greffe gère les services secrétariat, comptabilité ou économat.
 - Ne pas construire de module comptable/économat dans le périmètre greffe sur ce seul fondement. Demander une clarification officielle.
+
+
+## Service d'inscription au registre d'écrou — 24 décembre 2026
+- Ajout de `app/services/admission.py` et `app/services/__init__.py`.
+- `finalize_admission` contrôle permissions déclarées, utilisateur actif, établissement actif, correspondance personne/dossier/établissement, titre confirmé par un humain, pièce source vérifiée, période de validité et absence d'inscription active en doublon.
+- Attribution du numéro et écritures du registre, événement de dossier et audit sont regroupés dans une transaction SQLite BEGIN IMMEDIATE ; échec = rollback.
+- Instantané des champs inscrits conservé pour reproduire l'inscription initiale.
+- Tests ajoutés pour admission réussie, titre non confirmé, permissions manquantes, titre expiré, doublon et rollback.
+- Limite de sécurité importante : les permissions sont actuellement reçues comme argument du service. Elles doivent impérativement provenir d'une session authentifiée vérifiée côté serveur/service ; aucun écran ne doit pouvoir les fournir librement. L'authentification et l'autorisation de production ne sont pas encore implémentées.
+- La fonction ne vérifie pas elle-même la validité juridique d'un titre ; elle exige l'état « confirmed » issu d'une vérification humaine. Aucun usage avec des personnes détenues réelles.
+- CI Windows du commit récent non encore visible dans le connecteur ; tests locaux non exécutés dans cet environnement pour cette série.
