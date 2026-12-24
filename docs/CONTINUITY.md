@@ -89,3 +89,14 @@ Consulter le dépôt GitHub PKANGBAYI, lire d'abord `docs/CONTINUITY.md`, puis l
 - L'article 9, dernier tiret, de l'arrêté 2019 est ambigu dans la reproduction (« rapporter à l'autorité supérieure le secrétariat, la comptabilité, l'économat ») ; ne pas attribuer ces tâches au greffe sans vérification de l'original.
 - Les 27 registres de l'article 32 sont des registres institutionnels ; le service propriétaire de chacun reste à identifier.
 - Les exemplaires authentiques du Journal officiel et les textes d'application restent à authentifier/contrôler. Aucun statut « validé » ne doit être revendiqué à ce stade.
+
+
+## Modèle de données du registre d'écrou — 24 décembre 2026
+- Nouveau document : `docs/DATA_MODEL.md`, proposition de conception 0.1.
+- Sépare personne, affaire judiciaire, décision, titre de détention, dossier pénal individuel et inscription d'écrou.
+- Définit pièces justificatives, séquence d'écrou non réutilisable, événements, alertes, permissions et audit append-only.
+- Pose des invariants : aucun écrou finalisé sans titre associé/document source ; corrections traçables ; homonymes jamais fusionnés automatiquement ; pas de dossier médical détaillé dans le périmètre greffe.
+- Ce document n'est pas encore une migration SQLite ni un module fonctionnel. Il doit être revu par un greffier et un juriste et comparé aux formulaires papier effectivement employés.
+- Matrice juridique : précision ajoutée à LEG-21 sur l'article 27 de la loi 23/028 : copies de l'avis préalable au chef de l'office du magistrat instructeur et à l'autorité pénitentiaire ; rapport du directeur à sa hiérarchie et au chef de l'office à l'arrivée du terme.
+- Source de vérification de l'article 27 : reproduction du Journal officiel du 8 juillet 2023 ; le contrôle matériel de l'exemplaire authentique reste à faire.
+- HEAD de develop à vérifier après chaque commit. Aucun module applicatif n'est encore commencé.
