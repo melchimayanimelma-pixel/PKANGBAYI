@@ -80,3 +80,13 @@ Pour chaque étape, consigner :
 ## Précision juridique — article 9 de l'arrêté 116/2019
 - La matrice LEG-06 a été corrigée : le dernier tiret est bien situé dans la liste des tâches du greffe dans la reproduction ; le sens exact de « rapporter » reste incertain. Il ne justifie pas de confier au greffe la gestion du secrétariat, de la comptabilité ou de l'économat.
 - Source textuelle consultée : reproduction PDF de l'arrêté, article 9.
+
+
+## Service initial d'admission — 24 décembre 2026
+- Création du service `app/services/admission.py` et de ses tests.
+- Contrôles : utilisateur et établissement actifs ; correspondance personne/dossier ; titre associé à la personne et marqué confirmé ; pièce source vérifiée ; date d'admission dans la période de validité ; absence d'écrou actif en doublon.
+- Transaction atomique : numéro, inscription, événement et audit ; rollback en cas d'erreur.
+- Instantané de l'inscription stocké dans le registre.
+- Tests prévus : succès, titre non vérifié, permissions manquantes, titre expiré, doublon, rollback.
+- Réserve : les permissions sont passées au service par le code appelant ; il faut construire l'authentification et l'autorisation réelles avant toute mise en production.
+- CI Windows non confirmée pour ces commits ; aucune validation sur Windows annoncée.
