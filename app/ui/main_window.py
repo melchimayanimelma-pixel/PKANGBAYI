@@ -63,7 +63,10 @@ class MainWindow(QMainWindow):
             button = QPushButton(f"  {glyph}     {label}")
             button.setObjectName("navActive" if active else "navDisabled")
             button.setCursor(Qt.PointingHandCursor if active else Qt.ArrowCursor)
-            button.setEnabled(active)
+            button.setEnabled(active or label == "Registre d'écrou")
+            if label == "Registre d'écrou":
+                button.setCursor(Qt.PointingHandCursor)
+                button.clicked.connect(self.open_committal_register)
             button.setMinimumHeight(43)
             button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             side.addWidget(button)
@@ -309,3 +312,10 @@ class MainWindow(QMainWindow):
             QLabel#infoValue { color: #34465e; font-size: 12px; font-weight: 700; }
             QLabel#footer, QLabel#footerPath { color: #9aa5b4; font-size: 11px; }
         """)
+
+
+    def open_committal_register(self) -> None:
+        from app.ui.committal_register import CommittalRegisterDialog
+
+        dialog = CommittalRegisterDialog(self.database_path, self)
+        dialog.exec_()
