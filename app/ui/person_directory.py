@@ -1,7 +1,9 @@
 from __future__ import annotations
 from datetime import datetime, timezone
-from PySide2.QtCore import QDate
-from PySide2.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QLineEdit,QComboBox,QDateEdit,QPushButton,QDialogButtonBox,QMessageBox
+from PySide2.QtCore import QDate, Qt
+from PySide2.QtGui import QKeySequence
+from PySide2.QtWidgets import QScrollArea, QFrame, QShortcut
+from PySide2.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QLineEdit,QComboBox,QDateEdit,QPushButton,QDialogButtonBox,QMessageBox,QWidget
 from app.database import open_database
 from app.database.connection import new_id
 from app.services.person_registration import register_person_and_file
@@ -9,7 +11,7 @@ from app.ui.operational_views import DataListDialog
 
 class FacilityDialog(QDialog):
     def __init__(self,parent=None):
-        super().__init__(parent); self.setWindowTitle('Nouvel établissement'); self.resize(600,320)
+        super().__init__(parent); self.setWindowTitle('Nouvel établissement'); self.resize(600,420); self.setMinimumSize(480,320); self.setSizeGripEnabled(True)
         form=QFormLayout(self); self.name=QLineEdit(); self.kind=QComboBox(); self.kind.addItems(['prison centrale','prison provinciale','maison d’arrêt','autre']); self.province=QLineEdit(); self.commune=QLineEdit()
         form.addRow('Nom officiel *',self.name); form.addRow('Type *',self.kind); form.addRow('Province',self.province); form.addRow('Ville / commune',self.commune)
         buttons=QDialogButtonBox(QDialogButtonBox.Save|QDialogButtonBox.Cancel); buttons.accepted.connect(self.accept); buttons.rejected.connect(self.reject); form.addRow(buttons)
@@ -25,9 +27,11 @@ class PersonRegistrationDialog(QDialog):
         self.birthplace=QLineEdit(); self.sex=QComboBox(); self.sex.addItems(['Non précisé','Masculin','Féminin']); self.nationality=QLineEdit('Congolaise (RDC)'); self.occupation=QLineEdit(); self.residence=QLineEdit(); self.origin=QLineEdit()
         self.facility=QComboBox(); self.file_ref=QLineEdit(); self.file_ref.setPlaceholderText('Ex. DP-2026-0001'); self.opened=QDateEdit(QDate.currentDate()); self.opened.setCalendarPopup(True); self.opened.setDisplayFormat('dd/MM/yyyy'); self.reason=QLineEdit(); self.reason.setPlaceholderText('Motif de création du dossier')
         for label,widget in [('Nom *',self.family),('Prénom(s)',self.given),('Postnom',self.other),('Alias / surnoms',self.alias),('Précision date naissance',self.birth_mode),('Date de naissance',self.birth),('Lieu de naissance',self.birthplace),('Sexe',self.sex),('Nationalité',self.nationality),('Profession',self.occupation),('Résidence',self.residence),('Commune d’origine',self.origin),('Établissement *',self.facility),('Référence dossier *',self.file_ref),('Date ouverture *',self.opened),('Motif *',self.reason)]: form.addRow(label,widget)
-        root.addLayout(form); actions=QHBoxLayout(); addfacility=QPushButton('Configurer établissement'); addfacility.clicked.connect(self.add_facility); actions.addWidget(addfacility); actions.addStretch(); buttons=QDialogButtonBox(QDialogButtonBox.Save|QDialogButtonBox.Cancel); buttons.button(QDialogButtonBox.Save).setText('Enregistrer le dossier'); buttons.accepted.connect(self.save); buttons.rejected.connect(self.reject); actions.addWidget(buttons); root.addLayout(actions)
+        form_widget=QWidget(); form_widget.setLayout(form); scroll=QScrollArea(); scroll.setWidgetResizable(True); scroll.setFrameShape(QFrame.NoFrame); scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded); scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded); scroll.setWidget(form_widget); root.addWidget(scroll,1); actions=QHBoxLayout(); addfacility=QPushButton('Configurer établissement'); addfacility.clicked.connect(self.add_facility); actions.addWidget(addfacility); actions.addStretch(); buttons=QDialogButtonBox(QDialogButtonBox.Save|QDialogButtonBox.Cancel); buttons.button(QDialogButtonBox.Save).setText('Enregistrer le dossier'); buttons.accepted.connect(self.save); buttons.rejected.connect(self.reject); actions.addWidget(buttons); root.addLayout(actions)
         self.setStyleSheet("QDialog{background:#f4f6fa;font-family:'Segoe UI';} QLabel{font-size:17px;color:#26364d;} QLineEdit,QComboBox,QDateEdit{background:white;border:1px solid #ccd6e3;border-radius:7px;padding:8px;min-height:34px;font-size:17px;} QPushButton{padding:9px 14px;font-size:17px;}")
         self.load_facilities()
+        self.save_shortcut=QShortcut(QKeySequence.Save,self); self.save_shortcut.activated.connect(self.save)
+        self.cancel_shortcut=QShortcut(QKeySequence.Cancel,self); self.cancel_shortcut.activated.connect(self.reject)
     def load_facilities(self):
         self.facility.clear(); db=open_database(self.path)
         try: rows=db.execute('SELECT id,official_name FROM facilities WHERE active=1 ORDER BY official_name').fetchall()
