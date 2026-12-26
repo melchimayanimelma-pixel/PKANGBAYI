@@ -6,7 +6,7 @@ from html import escape
 
 from PySide2.QtCore import Qt
 from PySide2.QtWidgets import (
-    QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
+    QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QApplication,
     QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,
     QHeaderView, QFrame
 )
@@ -23,11 +23,11 @@ class CommittalRegisterDialog(QDialog):
         self.database_path = database_path
         self.records = []
         self.setWindowTitle("PKANGBAYI | Registre d'écrou")
-        self.resize(1420, 860)
-        self.setMinimumSize(1180, 760)
+        self.resize(1500, 900)
+        self.setMinimumSize(1320, 820)
         root = QVBoxLayout(self)
-        root.setContentsMargins(24, 22, 24, 22)
-        root.setSpacing(14)
+        root.setContentsMargins(28, 26, 28, 26)
+        root.setSpacing(18)
 
         title = QLabel("Registre d'écrou")
         title.setObjectName("title")
@@ -72,8 +72,9 @@ class CommittalRegisterDialog(QDialog):
             "Référence du titre", "Dossier pénal", "Statut"
         ])
         self.table.setAlternatingRowColors(True)
-        self.table.verticalHeader().setDefaultSectionSize(44)
+        self.table.verticalHeader().setDefaultSectionSize(56)
         self.table.setWordWrap(False)
+        self.table.setMinimumHeight(440)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setSelectionMode(QTableWidget.SingleSelection)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
@@ -98,16 +99,16 @@ class CommittalRegisterDialog(QDialog):
 
         self.setStyleSheet("""
             QDialog { background:#f4f6fa; color:#17243a; font-family:"Segoe UI"; }
-            QLabel#title { color:#15243a; font-size:34px; font-weight:800; }
-            QLabel#intro { color:#687990; font-size:16px; }
+            QLabel#title { color:#15243a; font-size:40px; font-weight:800; }
+            QLabel#intro { color:#52647d; font-size:19px; }
             QFrame#metric { background:white; border:1px solid #dfe6ef; border-radius:9px; }
-            QLabel#metricCaption { color:#687990; font-size:15px; }
-            QLabel#metricValue { color:#173b66; font-size:30px; font-weight:800; }
-            QLineEdit,QComboBox { background:white; border:1px solid #ccd6e3; border-radius:7px; padding:12px; min-height:32px; font-size:16px; }
-            QPushButton { background:white; color:#24466f; border:1px solid #cbd6e4; border-radius:7px; padding:12px 16px; min-height:34px; font-size:16px; font-weight:600; }
+            QLabel#metricCaption { color:#52647d; font-size:18px; }
+            QLabel#metricValue { color:#173b66; font-size:36px; font-weight:800; }
+            QLineEdit,QComboBox { background:white; border:1px solid #ccd6e3; border-radius:7px; padding:12px; min-height:44px; font-size:19px; }
+            QPushButton { background:white; color:#24466f; border:1px solid #cbd6e4; border-radius:7px; padding:12px 16px; min-height:46px; font-size:19px; font-weight:600; }
             QPushButton:hover { background:#eaf1fb; }
-            QTableWidget { background:white; alternate-background-color:#f7f9fc; border:1px solid #dfe6ef; border-radius:8px; gridline-color:#e8edf3; font-size:16px; }
-            QHeaderView::section { background:#eaf0f7; color:#263b56; padding:14px; border:none; font-size:15px; font-weight:700; }
+            QTableWidget { background:white; alternate-background-color:#f7f9fc; border:1px solid #dfe6ef; border-radius:8px; gridline-color:#e8edf3; font-size:19px; }
+            QHeaderView::section { background:#eaf0f7; color:#263b56; padding:16px; border:none; font-size:18px; font-weight:700; }
         """)
         self.refresh()
 
@@ -204,7 +205,37 @@ class CommittalRegisterDialog(QDialog):
             f"Page papier : {r['paper_page'] or 'Non renseignée'}",
             f"Statut : {self.status_text(r['status'])}",
         ]
-        QMessageBox.information(self, "Fiche d'écrou — consultation", "\n".join(lines))
+        detail = QDialog(self)
+        detail.setWindowTitle("PKANGBAYI | Fiche d'écrou")
+        detail.resize(760, 680)
+        detail.setMinimumSize(680, 600)
+        layout = QVBoxLayout(detail)
+        layout.setContentsMargins(28, 26, 28, 26)
+        heading = QLabel("Fiche d'écrou n° " + str(r["register_number"]))
+        heading.setStyleSheet("font-size:30px;font-weight:800;color:#173b66;")
+        note = QLabel("Consultation des informations enregistrées — aucune modification directe.")
+        note.setStyleSheet("font-size:18px;color:#52647d;")
+        layout.addWidget(heading)
+        layout.addWidget(note)
+        panel = QFrame()
+        panel.setStyleSheet("QFrame{background:white;border:1px solid #dce4ee;border-radius:10px;} QLabel{font-size:19px;color:#24364d;padding:7px;}")
+        panel_layout = QVBoxLayout(panel)
+        for line in lines:
+            label = QLabel(line)
+            label.setWordWrap(True)
+            panel_layout.addWidget(label)
+        layout.addWidget(panel, 1)
+        actions = QHBoxLayout()
+        copy_button = QPushButton("Copier le numéro d'écrou")
+        copy_button.clicked.connect(lambda: QApplication.clipboard().setText(str(r["register_number"])))
+        close_button = QPushButton("Fermer")
+        close_button.clicked.connect(detail.accept)
+        actions.addWidget(copy_button)
+        actions.addStretch()
+        actions.addWidget(close_button)
+        layout.addLayout(actions)
+        detail.setStyleSheet("QDialog{background:#f4f6fa;} QPushButton{font-size:18px;min-height:46px;padding:10px 16px;}")
+        detail.exec_()
 
 
     def print_register(self):
