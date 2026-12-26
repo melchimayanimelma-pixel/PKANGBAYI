@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
+from html import escape
 
 from PySide2.QtCore import Qt
 from PySide2.QtWidgets import (
@@ -9,6 +10,8 @@ from PySide2.QtWidgets import (
     QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,
     QHeaderView, QFrame
 )
+from PySide2.QtPrintSupport import QPrinter, QPrintDialog
+from PySide2.QtGui import QTextDocument
 from app.database import open_database
 
 
@@ -20,8 +23,8 @@ class CommittalRegisterDialog(QDialog):
         self.database_path = database_path
         self.records = []
         self.setWindowTitle("PKANGBAYI | Registre d'écrou")
-        self.resize(1180, 760)
-        self.setMinimumSize(980, 640)
+        self.resize(1420, 860)
+        self.setMinimumSize(1180, 760)
         root = QVBoxLayout(self)
         root.setContentsMargins(24, 22, 24, 22)
         root.setSpacing(14)
@@ -54,10 +57,13 @@ class CommittalRegisterDialog(QDialog):
         refresh.clicked.connect(self.refresh)
         export = QPushButton("Exporter CSV")
         export.clicked.connect(self.export_csv)
+        print_button = QPushButton("Imprimer le registre")
+        print_button.clicked.connect(self.print_register)
         filters.addWidget(self.search, 1)
         filters.addWidget(self.status)
         filters.addWidget(refresh)
         filters.addWidget(export)
+        filters.addWidget(print_button)
         root.addLayout(filters)
 
         self.table = QTableWidget(0, 7)
@@ -66,6 +72,8 @@ class CommittalRegisterDialog(QDialog):
             "Référence du titre", "Dossier pénal", "Statut"
         ])
         self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().setDefaultSectionSize(44)
+        self.table.setWordWrap(False)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setSelectionMode(QTableWidget.SingleSelection)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
@@ -90,16 +98,16 @@ class CommittalRegisterDialog(QDialog):
 
         self.setStyleSheet("""
             QDialog { background:#f4f6fa; color:#17243a; font-family:"Segoe UI"; }
-            QLabel#title { color:#15243a; font-size:26px; font-weight:800; }
-            QLabel#intro { color:#687990; font-size:13px; }
+            QLabel#title { color:#15243a; font-size:34px; font-weight:800; }
+            QLabel#intro { color:#687990; font-size:16px; }
             QFrame#metric { background:white; border:1px solid #dfe6ef; border-radius:9px; }
-            QLabel#metricCaption { color:#687990; font-size:12px; }
-            QLabel#metricValue { color:#173b66; font-size:22px; font-weight:800; }
-            QLineEdit,QComboBox { background:white; border:1px solid #ccd6e3; border-radius:7px; padding:9px; min-height:25px; font-size:13px; }
-            QPushButton { background:white; color:#24466f; border:1px solid #cbd6e4; border-radius:7px; padding:9px 13px; font-size:13px; font-weight:600; }
+            QLabel#metricCaption { color:#687990; font-size:15px; }
+            QLabel#metricValue { color:#173b66; font-size:30px; font-weight:800; }
+            QLineEdit,QComboBox { background:white; border:1px solid #ccd6e3; border-radius:7px; padding:12px; min-height:32px; font-size:16px; }
+            QPushButton { background:white; color:#24466f; border:1px solid #cbd6e4; border-radius:7px; padding:12px 16px; min-height:34px; font-size:16px; font-weight:600; }
             QPushButton:hover { background:#eaf1fb; }
             QTableWidget { background:white; alternate-background-color:#f7f9fc; border:1px solid #dfe6ef; border-radius:8px; gridline-color:#e8edf3; font-size:13px; }
-            QHeaderView::section { background:#eaf0f7; color:#263b56; padding:10px; border:none; font-size:12px; font-weight:700; }
+            QHeaderView::section { background:#eaf0f7; color:#263b56; padding:14px; border:none; font-size:15px; font-weight:700; }
         """)
         self.refresh()
 
@@ -197,6 +205,26 @@ class CommittalRegisterDialog(QDialog):
             f"Statut : {self.status_text(r['status'])}",
         ]
         QMessageBox.information(self, "Fiche d'écrou — consultation", "\n".join(lines))
+
+
+    def print_register(self):
+        if not self.records:
+            QMessageBox.information(self, "Impression", "Aucune inscription à imprimer.")
+            return
+        printer = QPrinter(QPrinter.HighResolution)
+        printer.setDocName("Registre d'écrou PKANGBAYI")
+        dialog = QPrintDialog(printer, self)
+        if dialog.exec_() != QPrintDialog.Accepted:
+            return
+        headers = ["N° écrou", "Nom et postnom", "Prénom(s)", "Admission", "Référence du titre", "Dossier pénal", "Statut"]
+        html = ["<html><head><meta charset='utf-8'><style>body{font-family:Segoe UI,Arial;font-size:11pt;color:#17243a}h1{font-size:20pt;color:#173b66}p{font-size:10pt;color:#52647d}table{border-collapse:collapse;width:100%}th{background:#eaf0f7;text-align:left}th,td{border:1px solid #cbd5e1;padding:7px}</style></head><body>", "<h1>PKANGBAYI — Registre d'écrou</h1>", f"<p>Édition du registre filtré — {len(self.records)} inscription(s).</p>", "<table><tr>" + "".join(f"<th>{escape(h)}</th>" for h in headers) + "</tr>"]
+        for r in self.records:
+            values = [r["register_number"], " ".join(x for x in (r["family_name"], r["other_names"]) if x), r["given_names"] or "—", (r["admitted_at"] or "")[:10], r["title_reference"] or "—", r["local_file_reference"] or "—", self.status_text(r["status"])]
+            html.append("<tr>" + "".join(f"<td>{escape(str(v))}</td>" for v in values) + "</tr>")
+        html.append("</table><p>Document de consultation. Le registre papier légal demeure à tenir conformément aux textes applicables.</p></body></html>")
+        document = QTextDocument()
+        document.setHtml("".join(html))
+        document.print_(printer)
 
     def export_csv(self):
         if not self.records:
