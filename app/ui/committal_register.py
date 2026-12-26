@@ -74,6 +74,9 @@ class CommittalRegisterDialog(QDialog):
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setDefaultSectionSize(56)
         self.table.setWordWrap(False)
+        self.table.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.table.setAutoScroll(True)
         self.table.setMinimumHeight(440)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setSelectionMode(QTableWidget.SingleSelection)
@@ -111,6 +114,20 @@ class CommittalRegisterDialog(QDialog):
             QHeaderView::section { background:#eaf0f7; color:#263b56; padding:16px; border:none; font-size:18px; font-weight:700; }
         """)
         self.refresh()
+        self.search_shortcut = QShortcut(QKeySequence.Find, self)
+        self.search_shortcut.activated.connect(self.search.setFocus)
+        self.copy_shortcut = QShortcut(QKeySequence.Copy, self)
+        self.copy_shortcut.activated.connect(self.copy_selection)
+
+    def copy_selection(self):
+        ranges = self.table.selectedRanges()
+        if not ranges:
+            return
+        selected = ranges[0]
+        lines = []
+        for row in range(selected.topRow(), selected.bottomRow() + 1):
+            lines.append("\\t".join(self.table.item(row, col).text() if self.table.item(row, col) else "" for col in range(selected.leftColumn(), selected.rightColumn() + 1)))
+        QApplication.clipboard().setText("\\n".join(lines))
 
     def metric(self, row, caption):
         frame = QFrame()
