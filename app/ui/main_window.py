@@ -63,10 +63,16 @@ class MainWindow(QMainWindow):
             button = QPushButton(f"  {glyph}     {label}")
             button.setObjectName("navActive" if active else "navDisabled")
             button.setCursor(Qt.PointingHandCursor if active else Qt.ArrowCursor)
-            button.setEnabled(active or label == "Registre d'écrou")
-            if label == "Registre d'écrou":
+            enabled_modules = {
+                "Registre d'écrou": self.open_committal_register,
+                "Personnes détenues": self.open_person_directory,
+                "Échéances et alertes": self.open_alerts,
+                "Journal de traçabilité": self.open_audit_log,
+            }
+            button.setEnabled(active or label in enabled_modules)
+            if label in enabled_modules:
                 button.setCursor(Qt.PointingHandCursor)
-                button.clicked.connect(self.open_committal_register)
+                button.clicked.connect(enabled_modules[label])
             button.setMinimumHeight(50)
             button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             side.addWidget(button)
@@ -319,3 +325,15 @@ class MainWindow(QMainWindow):
 
         dialog = CommittalRegisterDialog(self.database_path, self)
         dialog.exec_()
+
+    def open_person_directory(self) -> None:
+        from app.ui.operational_views import open_person_directory
+        open_person_directory(self.database_path, self)
+
+    def open_alerts(self) -> None:
+        from app.ui.operational_views import open_alerts
+        open_alerts(self.database_path, self)
+
+    def open_audit_log(self) -> None:
+        from app.ui.operational_views import open_audit_log
+        open_audit_log(self.database_path, self)
