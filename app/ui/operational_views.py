@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from PySide2.QtCore import Qt
+from PySide2.QtGui import QKeySequence
 from PySide2.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QComboBox,
+    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QComboBox, QScrollArea, QFrame, QApplication
     QPushButton, QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox
 )
 from app.database import open_database
@@ -30,6 +31,9 @@ class DataListDialog(QDialog):
         self.table = QTableWidget(0, len(headers))
         self.table.setHorizontalHeaderLabels(headers)
         self.table.setAlternatingRowColors(True)
+        self.table.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.table.setAutoScroll(True)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
@@ -55,7 +59,18 @@ class DataListDialog(QDialog):
         """)
         self._all_rows = [tuple("" if v is None else str(v) for v in row) for row in rows]
         self.search.textChanged.connect(self._populate)
+        self.search_shortcut=QShortcut(QKeySequence.Find,self); self.search_shortcut.activated.connect(self.search.setFocus)
+        self.copy_shortcut=QShortcut(QKeySequence.Copy,self); self.copy_shortcut.activated.connect(self.copy_selection)
         self._populate()
+
+    def copy_selection(self):
+        ranges=self.table.selectedRanges()
+        if not ranges: return
+        selected=ranges[0]
+        lines=[]
+        for row in range(selected.topRow(),selected.bottomRow()+1):
+            lines.append("\\t".join((self.table.item(row,col).text() if self.table.item(row,col) else "") for col in range(selected.leftColumn(),selected.rightColumn()+1)))
+        QApplication.clipboard().setText("\\n".join(lines))
 
     def _populate(self, *_):
         query = self.search.text().strip().casefold()
