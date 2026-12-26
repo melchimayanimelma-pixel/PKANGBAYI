@@ -327,7 +327,7 @@ class MainWindow(QMainWindow):
         dialog.exec_()
 
     def open_person_directory(self) -> None:
-        from app.ui.operational_views import open_person_directory
+        from app.ui.person_directory import open_person_directory
         open_person_directory(self.database_path, self)
 
     def open_alerts(self) -> None:
