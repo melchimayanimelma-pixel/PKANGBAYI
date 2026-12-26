@@ -12,8 +12,8 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.database_path = database_path
         self.setWindowTitle("PKANGBAYI | Administration pénitentiaire")
-        self.resize(1360, 860)
-        self.setMinimumSize(1100, 760)
+        self.resize(1480, 920)
+        self.setMinimumSize(1240, 800)
 
         root = QWidget()
         root.setObjectName("root")
@@ -24,7 +24,7 @@ class MainWindow(QMainWindow):
         # Barre latérale
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(258)
+        sidebar.setFixedWidth(286)
         side = QVBoxLayout(sidebar)
         side.setContentsMargins(20, 26, 18, 22)
         side.setSpacing(7)
@@ -67,7 +67,7 @@ class MainWindow(QMainWindow):
             if label == "Registre d'écrou":
                 button.setCursor(Qt.PointingHandCursor)
                 button.clicked.connect(self.open_committal_register)
-            button.setMinimumHeight(43)
+            button.setMinimumHeight(50)
             button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             side.addWidget(button)
 
@@ -78,7 +78,7 @@ class MainWindow(QMainWindow):
         settings = QPushButton("  ⚙     Paramètres")
         settings.setObjectName("navDisabled")
         settings.setEnabled(False)
-        settings.setMinimumHeight(43)
+        settings.setMinimumHeight(50)
         side.addWidget(settings)
         side.addStretch()
 
@@ -267,31 +267,31 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(root)
 
         self.setStyleSheet("""
-            QWidget#root { background: #f4f6fa; color: #17243a; font-family: "Segoe UI"; }
+            QWidget#root { background: #f4f6fa; color: #17243a; font-family: "Segoe UI"; font-size: 15px; }
             QFrame#sidebar { background: #101f35; }
-            QLabel#brandMark { background: #2563eb; color: white; border-radius: 10px; min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px; font-size: 21px; font-weight: 800; qproperty-alignment: AlignCenter; }
-            QLabel#brand { color: #ffffff; font-size: 20px; font-weight: 800; letter-spacing: 1px; }
-            QLabel#brandSub { color: #91a4bf; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
-            QLabel#navCaption { color: #7186a3; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; padding: 4px 9px; }
-            QPushButton#navActive { color: #ffffff; background: #24466f; border: 1px solid #315987; border-radius: 8px; text-align: left; padding: 10px 11px; font-size: 14px; font-weight: 700; }
-            QPushButton#navDisabled { color: #a6b5c9; background: transparent; border: 1px solid transparent; border-radius: 8px; text-align: left; padding: 10px 11px; font-size: 14px; }
+            QLabel#brandMark { background: #2563eb; color: white; border-radius: 10px; min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px; font-size: 25px; font-weight: 800; qproperty-alignment: AlignCenter; }
+            QLabel#brand { color: #ffffff; font-size: 23px; font-weight: 800; letter-spacing: 1px; }
+            QLabel#brandSub { color: #91a4bf; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+            QLabel#navCaption { color: #7186a3; font-size: 13px; font-weight: 800; letter-spacing: 1.5px; padding: 4px 9px; }
+            QPushButton#navActive { color: #ffffff; background: #24466f; border: 1px solid #315987; border-radius: 8px; text-align: left; padding: 12px 13px; font-size: 16px; font-weight: 700; }
+            QPushButton#navDisabled { color: #a6b5c9; background: transparent; border: 1px solid transparent; border-radius: 8px; text-align: left; padding: 12px 13px; font-size: 16px; }
             QPushButton#navDisabled:disabled { color: #8799b1; }
             QFrame#systemCard { background: #1a304c; border: 1px solid #294563; border-radius: 10px; }
             QLabel#statusDot { color: #4ade80; font-size: 13px; }
-            QLabel#statusText { color: #d8e6f7; font-size: 11px; font-weight: 800; letter-spacing: .8px; }
+            QLabel#statusText { color: #d8e6f7; font-size: 13px; font-weight: 800; letter-spacing: .8px; }
             QLabel#systemHint { color: #91a6c0; font-size: 12px; }
             QWidget#content { background: #f4f6fa; }
-            QLabel#eyebrow { color: #8492a7; font-size: 11px; font-weight: 800; letter-spacing: 1.2px; }
-            QLabel#pageTitle { color: #15243a; font-size: 32px; font-weight: 800; }
+            QLabel#eyebrow { color: #8492a7; font-size: 13px; font-weight: 800; letter-spacing: 1.2px; }
+            QLabel#pageTitle { color: #15243a; font-size: 38px; font-weight: 800; }
             QLabel#pageSubtitle { color: #75839a; font-size: 14px; }
             QFrame#profilePill { background: #ffffff; border: 1px solid #e5eaf1; border-radius: 12px; }
             QLabel#avatar { background: #e7efff; color: #2458a6; border-radius: 18px; min-width: 36px; max-width: 36px; min-height: 36px; max-height: 36px; font-size: 16px; font-weight: 800; qproperty-alignment: AlignCenter; }
             QLabel#profileName { color: #26364d; font-size: 13px; font-weight: 700; }
             QLabel#profileRole { color: #8996a9; font-size: 11px; }
             QFrame#welcome { background: #173b66; border: 0; border-radius: 13px; }
-            QLabel#welcomeTitle { color: #ffffff; font-size: 21px; font-weight: 750; }
+            QLabel#welcomeTitle { color: #ffffff; font-size: 25px; font-weight: 750; }
             QLabel#welcomeDesc { color: #c4d6eb; font-size: 13px; }
-            QLabel#readyTag { color: #c9f4dc; background: #205a55; border: 1px solid #347a70; border-radius: 10px; padding: 8px 11px; font-size: 10px; font-weight: 800; }
+            QLabel#readyTag { color: #c9f4dc; background: #205a55; border: 1px solid #347a70; border-radius: 10px; padding: 8px 11px; font-size: 12px; font-weight: 800; }
             QLabel#sectionTitle { color: #293950; font-size: 14px; font-weight: 800; }
             QLabel#sectionHint { color: #97a2b2; font-size: 12px; }
             QFrame#metricCard, QFrame#panel { background: #ffffff; border: 1px solid #e5eaf1; border-radius: 12px; }
