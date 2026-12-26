@@ -18,7 +18,7 @@ class FacilityDialog(QDialog):
 
 class PersonRegistrationDialog(QDialog):
     def __init__(self,path,parent=None):
-        super().__init__(parent); self.path=path; self.setWindowTitle('Nouveau dossier individuel'); self.resize(760,800); self.setMinimumSize(700,700)
+        super().__init__(parent); self.path=path; self.setWindowTitle('Nouveau dossier individuel'); self.resize(760,800); self.setMinimumSize(560,420); self.setSizeGripEnabled(True)
         root=QVBoxLayout(self); heading=QLabel('Créer un dossier individuel'); heading.setStyleSheet('font-size:30px;font-weight:800;color:#173b66;'); root.addWidget(heading)
         warning=QLabel('Cette opération crée une fiche d’identité et un dossier pénal. Elle ne vaut PAS admission au registre d’écrou : un titre légal vérifié reste nécessaire.'); warning.setWordWrap(True); warning.setStyleSheet('font-size:17px;color:#8a5414;background:#fff4df;padding:12px;border-radius:8px;'); root.addWidget(warning)
         form=QFormLayout(); form.setSpacing(9)
