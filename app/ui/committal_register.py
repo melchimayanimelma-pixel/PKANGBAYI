@@ -106,7 +106,7 @@ class CommittalRegisterDialog(QDialog):
             QLineEdit,QComboBox { background:white; border:1px solid #ccd6e3; border-radius:7px; padding:12px; min-height:32px; font-size:16px; }
             QPushButton { background:white; color:#24466f; border:1px solid #cbd6e4; border-radius:7px; padding:12px 16px; min-height:34px; font-size:16px; font-weight:600; }
             QPushButton:hover { background:#eaf1fb; }
-            QTableWidget { background:white; alternate-background-color:#f7f9fc; border:1px solid #dfe6ef; border-radius:8px; gridline-color:#e8edf3; font-size:13px; }
+            QTableWidget { background:white; alternate-background-color:#f7f9fc; border:1px solid #dfe6ef; border-radius:8px; gridline-color:#e8edf3; font-size:16px; }
             QHeaderView::section { background:#eaf0f7; color:#263b56; padding:14px; border:none; font-size:15px; font-weight:700; }
         """)
         self.refresh()
