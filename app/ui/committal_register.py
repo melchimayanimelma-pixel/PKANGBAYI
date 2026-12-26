@@ -11,7 +11,8 @@ from PySide2.QtWidgets import (
     QHeaderView, QFrame
 )
 from PySide2.QtPrintSupport import QPrinter, QPrintDialog
-from PySide2.QtGui import QTextDocument
+from PySide2.QtGui import QTextDocument, QKeySequence
+from PySide2.QtWidgets import QShortcut
 from app.database import open_database
 
 
