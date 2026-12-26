@@ -3,8 +3,9 @@ from __future__ import annotations
 from datetime import date, timedelta
 from PySide2.QtCore import Qt
 from PySide2.QtGui import QKeySequence
+from PySide2.QtWidgets import QShortcut
 from PySide2.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QComboBox, QScrollArea, QFrame, QApplication
+    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QComboBox, QScrollArea, QFrame, QApplication,
     QPushButton, QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox
 )
 from app.database import open_database
