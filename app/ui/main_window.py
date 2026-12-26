@@ -271,46 +271,46 @@ class MainWindow(QMainWindow):
             QFrame#sidebar { background: #101f35; }
             QLabel#brandMark { background: #2563eb; color: white; border-radius: 10px; min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px; font-size: 25px; font-weight: 800; qproperty-alignment: AlignCenter; }
             QLabel#brand { color: #ffffff; font-size: 23px; font-weight: 800; letter-spacing: 1px; }
-            QLabel#brandSub { color: #91a4bf; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
-            QLabel#navCaption { color: #7186a3; font-size: 13px; font-weight: 800; letter-spacing: 1.5px; padding: 4px 9px; }
+            QLabel#brandSub { color: #91a4bf; font-size:15px; font-weight: 700; letter-spacing: 1px; }
+            QLabel#navCaption { color: #7186a3; font-size:16px; font-weight: 800; letter-spacing: 1.5px; padding: 4px 9px; }
             QPushButton#navActive { color: #ffffff; background: #24466f; border: 1px solid #315987; border-radius: 8px; text-align: left; padding: 12px 13px; font-size: 16px; font-weight: 700; }
             QPushButton#navDisabled { color: #a6b5c9; background: transparent; border: 1px solid transparent; border-radius: 8px; text-align: left; padding: 12px 13px; font-size: 16px; }
             QPushButton#navDisabled:disabled { color: #8799b1; }
             QFrame#systemCard { background: #1a304c; border: 1px solid #294563; border-radius: 10px; }
-            QLabel#statusDot { color: #4ade80; font-size: 13px; }
-            QLabel#statusText { color: #d8e6f7; font-size: 13px; font-weight: 800; letter-spacing: .8px; }
-            QLabel#systemHint { color: #91a6c0; font-size: 12px; }
+            QLabel#statusDot { color: #4ade80; font-size:16px; }
+            QLabel#statusText { color: #d8e6f7; font-size:16px; font-weight: 800; letter-spacing: .8px; }
+            QLabel#systemHint { color: #91a6c0; font-size:15px; }
             QWidget#content { background: #f4f6fa; }
-            QLabel#eyebrow { color: #8492a7; font-size: 13px; font-weight: 800; letter-spacing: 1.2px; }
+            QLabel#eyebrow { color: #8492a7; font-size:16px; font-weight: 800; letter-spacing: 1.2px; }
             QLabel#pageTitle { color: #15243a; font-size: 38px; font-weight: 800; }
-            QLabel#pageSubtitle { color: #75839a; font-size: 14px; }
+            QLabel#pageSubtitle { color: #75839a; font-size:17px; }
             QFrame#profilePill { background: #ffffff; border: 1px solid #e5eaf1; border-radius: 12px; }
             QLabel#avatar { background: #e7efff; color: #2458a6; border-radius: 18px; min-width: 36px; max-width: 36px; min-height: 36px; max-height: 36px; font-size: 16px; font-weight: 800; qproperty-alignment: AlignCenter; }
-            QLabel#profileName { color: #26364d; font-size: 13px; font-weight: 700; }
-            QLabel#profileRole { color: #8996a9; font-size: 11px; }
+            QLabel#profileName { color: #26364d; font-size:16px; font-weight: 700; }
+            QLabel#profileRole { color: #8996a9; font-size:17px; }
             QFrame#welcome { background: #173b66; border: 0; border-radius: 13px; }
             QLabel#welcomeTitle { color: #ffffff; font-size: 25px; font-weight: 750; }
-            QLabel#welcomeDesc { color: #c4d6eb; font-size: 13px; }
-            QLabel#readyTag { color: #c9f4dc; background: #205a55; border: 1px solid #347a70; border-radius: 10px; padding: 8px 11px; font-size: 12px; font-weight: 800; }
-            QLabel#sectionTitle { color: #293950; font-size: 14px; font-weight: 800; }
-            QLabel#sectionHint { color: #97a2b2; font-size: 12px; }
+            QLabel#welcomeDesc { color: #c4d6eb; font-size:16px; }
+            QLabel#readyTag { color: #c9f4dc; background: #205a55; border: 1px solid #347a70; border-radius: 10px; padding: 8px 11px; font-size:15px; font-weight: 800; }
+            QLabel#sectionTitle { color: #293950; font-size:17px; font-weight: 800; }
+            QLabel#sectionHint { color: #97a2b2; font-size:15px; }
             QFrame#metricCard, QFrame#panel { background: #ffffff; border: 1px solid #e5eaf1; border-radius: 12px; }
-            QLabel#cardIndex { color: #a0adbd; font-size: 12px; font-weight: 800; }
+            QLabel#cardIndex { color: #a0adbd; font-size:15px; font-weight: 800; }
             QLabel#iconGreen, QLabel#iconBlue, QLabel#iconAmber { border-radius: 9px; min-width: 30px; max-width: 30px; min-height: 30px; max-height: 30px; qproperty-alignment: AlignCenter; font-size: 16px; font-weight: 800; }
             QLabel#iconGreen { color: #16835c; background: #e5f7ef; }
             QLabel#iconBlue { color: #3269bd; background: #eaf1ff; }
             QLabel#iconAmber { color: #a86b14; background: #fff4df; }
-            QLabel#metricName { color: #25364c; font-size: 14px; font-weight: 700; }
-            QLabel#stateGreen, QLabel#stateBlue, QLabel#stateAmber { font-size: 13px; font-weight: 800; }
+            QLabel#metricName { color: #25364c; font-size:17px; font-weight: 700; }
+            QLabel#stateGreen, QLabel#stateBlue, QLabel#stateAmber { font-size:16px; font-weight: 800; }
             QLabel#stateGreen { color: #16835c; }
             QLabel#stateBlue { color: #376bb6; }
             QLabel#stateAmber { color: #a86b14; }
-            QLabel#metricDetail { color: #8a97a9; font-size: 12px; }
-            QLabel#panelTitle { color: #25364c; font-size: 14px; font-weight: 800; }
-            QLabel#emptyState { color: #8b98a9; background: #f8fafc; border: 1px dashed #dce4ee; border-radius: 9px; padding: 18px; font-size: 13px; }
-            QLabel#infoKey { color: #8491a3; font-size: 12px; }
-            QLabel#infoValue { color: #34465e; font-size: 12px; font-weight: 700; }
-            QLabel#footer, QLabel#footerPath { color: #9aa5b4; font-size: 11px; }
+            QLabel#metricDetail { color: #8a97a9; font-size:15px; }
+            QLabel#panelTitle { color: #25364c; font-size:17px; font-weight: 800; }
+            QLabel#emptyState { color: #8b98a9; background: #f8fafc; border: 1px dashed #dce4ee; border-radius: 9px; padding: 18px; font-size:16px; }
+            QLabel#infoKey { color: #8491a3; font-size:15px; }
+            QLabel#infoValue { color: #34465e; font-size:15px; font-weight: 700; }
+            QLabel#footer, QLabel#footerPath { color: #9aa5b4; font-size:17px; }
         """)
 
 
