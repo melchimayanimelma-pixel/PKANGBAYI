@@ -85,6 +85,8 @@ def create_initial_administrator(connection: sqlite3.Connection, *, username: st
                 (role_id, permission_id),
             )
         connection.execute("INSERT INTO user_roles(user_id, role_id) VALUES (?, ?)", (user_id, role_id))
+        from app.services.account_management import ensure_default_roles
+        ensure_default_roles(connection)
         connection.commit()
         return user_id
     except Exception:
