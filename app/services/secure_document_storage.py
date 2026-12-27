@@ -121,7 +121,7 @@ class SecureDocumentStorage:
             raise DocumentStorageError("Le fichier est vide ou illisible.")
         if len(content) > _MAX_DOCUMENT_BYTES:
             raise DocumentStorageError("La taille maximale autorisée est de 100 Mo.")
-        if not original_filename or Path(original_filename).name != original_filename or "/" in original_filename or "\\\\" in original_filename or any(
+        if not original_filename or Path(original_filename).name != original_filename or "/" in original_filename or "\\" in original_filename or any(
             ord(char) < 32 for char in original_filename
         ):
             raise DocumentStorageError("Nom de fichier original invalide.")
