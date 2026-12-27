@@ -19,7 +19,7 @@ from uuid import uuid4
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from app.services.security import require_permissions
-from app.services.title_workflow import register_document
+from app.services.title_workflow import register_document, _audit
 
 _MAGIC = b"PKDOC1"
 _NONCE_SIZE = 12
@@ -189,4 +189,5 @@ class SecureDocumentStorage:
             raise DocumentStorageError("Impossible de déchiffrer le document : clé incorrecte ou fichier altéré.") from exc
         if len(plaintext) != row["size_bytes"] or hashlib.sha256(plaintext).hexdigest() != row["sha256"]:
             raise DocumentStorageError("L'intégrité du document n'est pas valide.")
+        _audit(connection, actor_id, "document.open", "document", document_id, "Consultation ou export de la pièce depuis le dossier individuel", row["sha256"], datetime.now(timezone.utc).isoformat())
         return row["original_filename"], row["mime_type"] or "application/octet-stream", plaintext
