@@ -79,7 +79,7 @@ class MainWindow(QMainWindow):
         CommittalRegisterDialog(self.database_path,self).exec_()
     def open_person_directory(self):
         from app.ui.person_directory import open_person_directory
-        open_person_directory(self.database_path,self)
+        open_person_directory(self.database_path,self,self.current_user)
     def open_alerts(self):
         from app.ui.operational_views import open_alerts
         open_alerts(self.database_path,self)
