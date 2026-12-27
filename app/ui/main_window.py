@@ -24,6 +24,15 @@ class MainWindow(QMainWindow):
             if label in handlers:b.clicked.connect(handlers[label])
             self.nav_buttons[label]=b; side.addWidget(b)
         side.addSpacing(18); other=QLabel('ADMINISTRATION'); other.setObjectName('navCaption'); side.addWidget(other)
+        self.accounts_button=QPushButton('♙     Comptes utilisateurs'); self.accounts_button.setObjectName('navButton'); self.accounts_button.setMinimumHeight(47); self.accounts_button.clicked.connect(self.open_account_management); side.addWidget(self.accounts_button)
+        db_access=open_database(self.database_path)
+        try:
+            from app.services.security import user_permissions
+            self.accounts_button.setVisible('users.manage' in user_permissions(db_access,self.current_user.get('id','')))
+        except Exception:
+            self.accounts_button.setVisible(False)
+        finally:
+            db_access.close()
         settings=QPushButton('⚙     Paramètres'); settings.setObjectName('navButton'); settings.setEnabled(False); settings.setMinimumHeight(47); side.addWidget(settings); side.addStretch()
         offline=QFrame(); offline.setObjectName('offlineCard'); ol=QVBoxLayout(offline); ol.setContentsMargins(14,13,14,13); row=QHBoxLayout(); dot=QLabel('●'); dot.setObjectName('onlineDot'); txt=QLabel('FONCTIONNEMENT HORS LIGNE'); txt.setObjectName('offlineTitle'); row.addWidget(dot); row.addWidget(txt); row.addStretch(); ol.addLayout(row); hint=QLabel('Les informations restent stockées sur cet ordinateur.'); hint.setObjectName('offlineHint'); hint.setWordWrap(True); ol.addWidget(hint); side.addWidget(offline)
         content=QWidget(); content.setObjectName('content'); body=QVBoxLayout(content); body.setContentsMargins(30,24,30,20); body.setSpacing(15)
@@ -77,3 +86,6 @@ class MainWindow(QMainWindow):
     def open_audit_log(self):
         from app.ui.operational_views import open_audit_log
         open_audit_log(self.database_path,self)
+    def open_account_management(self):
+        from app.ui.account_management import AccountManagementDialog
+        AccountManagementDialog(self.database_path,self.current_user,self).exec_()
