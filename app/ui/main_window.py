@@ -9,8 +9,8 @@ from app.database import open_database
 
 class MainWindow(QMainWindow):
     """Interface de travail PKANGBAYI : tableau de bord connecté aux données locales."""
-    def __init__(self,database_path:str)->None:
-        super().__init__(); self.database_path=database_path
+    def __init__(self,database_path:str,current_user:dict|None=None)->None:
+        super().__init__(); self.database_path=database_path; self.current_user=current_user or {}
         self.setWindowTitle('PKANGBAYI | Administration pénitentiaire'); self.resize(1380,850); self.setMinimumSize(980,620)
         root=QWidget(); root.setObjectName('root'); shell=QHBoxLayout(root); shell.setContentsMargins(0,0,0,0); shell.setSpacing(0)
         sidebar=QFrame(); sidebar.setObjectName('sidebar'); sidebar.setFixedWidth(270); side=QVBoxLayout(sidebar); side.setContentsMargins(18,24,18,20); side.setSpacing(7)
@@ -28,7 +28,7 @@ class MainWindow(QMainWindow):
         offline=QFrame(); offline.setObjectName('offlineCard'); ol=QVBoxLayout(offline); ol.setContentsMargins(14,13,14,13); row=QHBoxLayout(); dot=QLabel('●'); dot.setObjectName('onlineDot'); txt=QLabel('FONCTIONNEMENT HORS LIGNE'); txt.setObjectName('offlineTitle'); row.addWidget(dot); row.addWidget(txt); row.addStretch(); ol.addLayout(row); hint=QLabel('Les informations restent stockées sur cet ordinateur.'); hint.setObjectName('offlineHint'); hint.setWordWrap(True); ol.addWidget(hint); side.addWidget(offline)
         content=QWidget(); content.setObjectName('content'); body=QVBoxLayout(content); body.setContentsMargins(30,24,30,20); body.setSpacing(15)
         top=QHBoxLayout(); left=QVBoxLayout(); crumb=QLabel('PKANGBAYI   /   ESPACE DE TRAVAIL'); crumb.setObjectName('eyebrow'); title=QLabel('Tableau de bord'); title.setObjectName('pageTitle'); desc=QLabel('Situation générale de l’établissement pénitentiaire.'); desc.setObjectName('pageSubtitle'); left.addWidget(crumb); left.addWidget(title); left.addWidget(desc); top.addLayout(left); top.addStretch()
-        profile=QFrame(); profile.setObjectName('profile'); pl=QHBoxLayout(profile); pl.setContentsMargins(13,9,16,9); avatar=QLabel('A'); avatar.setObjectName('avatar'); names=QVBoxLayout(); nm=QLabel('Administrateur'); nm.setObjectName('profileName'); role=QLabel('Session locale'); role.setObjectName('profileRole'); names.addWidget(nm); names.addWidget(role); pl.addWidget(avatar); pl.addLayout(names); top.addWidget(profile,0,Qt.AlignTop); body.addLayout(top)
+        profile=QFrame(); profile.setObjectName('profile'); pl=QHBoxLayout(profile); pl.setContentsMargins(13,9,16,9); avatar=QLabel('A'); avatar.setObjectName('avatar'); names=QVBoxLayout(); nm=QLabel(self.current_user.get('display_name','Utilisateur')); nm.setObjectName('profileName'); role=QLabel('@'+self.current_user.get('username','local')+' • Session authentifiée'); role.setObjectName('profileRole'); names.addWidget(nm); names.addWidget(role); pl.addWidget(avatar); pl.addLayout(names); top.addWidget(profile,0,Qt.AlignTop); body.addLayout(top)
         banner=QFrame(); banner.setObjectName('banner'); bl=QHBoxLayout(banner); bl.setContentsMargins(22,16,22,16); btxt=QVBoxLayout(); bt=QLabel('Bienvenue dans PKANGBAYI'); bt.setObjectName('bannerTitle'); bd=QLabel('Suivez les dossiers, les admissions et les échéances depuis un espace de travail unique.'); bd.setObjectName('bannerDesc'); bd.setWordWrap(True); btxt.addWidget(bt); btxt.addWidget(bd); bl.addLayout(btxt,1); tag=QLabel('●  100 % HORS LIGNE'); tag.setObjectName('bannerTag'); bl.addWidget(tag,0,Qt.AlignVCenter); body.addWidget(banner)
         sectionrow=QHBoxLayout(); section=QLabel('INDICATEURS DE L’ÉTABLISSEMENT'); section.setObjectName('sectionTitle'); sectionrow.addWidget(section); sectionrow.addStretch(); self.updated=QLabel('Données locales'); self.updated.setObjectName('muted'); sectionrow.addWidget(self.updated); body.addLayout(sectionrow)
         metrics=QHBoxLayout(); metrics.setSpacing(12); self.metric_values=[]
