@@ -1,4 +1,4 @@
-"""First-run administrator setup and local login dialog."""
+"""First-run greffier setup, local login and mandatory password renewal."""
 from __future__ import annotations
 
 from PySide2.QtWidgets import (
@@ -6,7 +6,8 @@ from PySide2.QtWidgets import (
     QMessageBox, QFrame
 )
 from app.services.authentication import (
-    AuthenticationError, account_count, authenticate, create_initial_administrator
+    AuthenticationError, account_count, authenticate,
+    change_password, create_initial_administrator
 )
 
 
@@ -15,6 +16,8 @@ class LoginDialog(QDialog):
         super().__init__(parent)
         self.database_path = database_path
         self.user = None
+        self._password_change_required = False
+        self._current_password = None
         self.setWindowTitle("PKANGBAYI — Accès sécurisé")
         self.setMinimumWidth(480)
         self.setModal(True)
@@ -35,7 +38,7 @@ class LoginDialog(QDialog):
         root.setSpacing(14)
         brand = QLabel("PKANGBAYI")
         brand.setObjectName("brand")
-        subtitle = QLabel("Gestion pénitentiaire locale et sécurisée")
+        subtitle = QLabel("Outil professionnel réservé au greffe pénitentiaire")
         subtitle.setObjectName("subtitle")
         root.addWidget(brand)
         root.addWidget(subtitle)
@@ -82,12 +85,12 @@ class LoginDialog(QDialog):
         for widget in (self.display_label, self.display_name, self.confirm_label, self.confirm):
             widget.setVisible(self.first_run)
         if self.first_run:
-            self.heading.setText("Créer le compte administrateur")
-            self.note.setText("Première utilisation : créez le compte principal. Aucun mot de passe par défaut n'est installé.")
+            self.heading.setText("Créer le compte du greffier principal")
+            self.note.setText("Première utilisation : créez le compte principal du greffe. Aucun mot de passe par défaut n'est installé.")
             self.submit.setText("Créer le compte et ouvrir PKANGBAYI")
         else:
-            self.heading.setText("Connexion")
-            self.note.setText("Saisissez vos identifiants pour accéder aux données de cet ordinateur.")
+            self.heading.setText("Connexion du greffier")
+            self.note.setText("Saisissez vos identifiants pour accéder aux dossiers locaux.")
             self.submit.setText("Se connecter")
         self.password.returnPressed.connect(self.submit_form)
         self.confirm.returnPressed.connect(self.submit_form)
@@ -100,6 +103,17 @@ class LoginDialog(QDialog):
     def submit_form(self):
         db = self._db()
         try:
+            if self._password_change_required:
+                if self.password.text() != self.confirm.text():
+                    raise AuthenticationError("Les deux nouveaux mots de passe ne correspondent pas.")
+                change_password(db, user_id=self.user["id"],
+                                current_password=self._current_password,
+                                new_password=self.password.text())
+                self.user["must_change_password"] = False
+                self._current_password = None
+                self.accept()
+                return
+
             if self.first_run:
                 if self.password.text() != self.confirm.text():
                     raise AuthenticationError("Les deux mots de passe ne correspondent pas.")
@@ -108,10 +122,27 @@ class LoginDialog(QDialog):
                     password=self.password.text()
                 )
             self.user = authenticate(db, username=self.username.text(), password=self.password.text())
+            if self.user["must_change_password"]:
+                self._current_password = self.password.text()
+                self._password_change_required = True
+                self.heading.setText("Changer le mot de passe obligatoire")
+                self.note.setText("Avant d'accéder au logiciel, remplacez le mot de passe initial par un mot de passe personnel d'au moins 12 caractères.")
+                self.username.setVisible(False)
+                self.display_label.setVisible(False)
+                self.display_name.setVisible(False)
+                self.password.clear()
+                self.password.setPlaceholderText("Nouveau mot de passe (12 caractères minimum)")
+                self.confirm.clear()
+                self.confirm.setPlaceholderText("Confirmer le nouveau mot de passe")
+                self.confirm_label.setVisible(True)
+                self.confirm.setVisible(True)
+                self.submit.setText("Enregistrer et accéder au logiciel")
+                self.password.setFocus()
+                return
             self.accept()
         except AuthenticationError as exc:
             QMessageBox.warning(self, "Accès refusé", str(exc))
         except Exception as exc:
-            QMessageBox.critical(self, "Erreur", f"Impossible d'ouvrir la session.\\n{exc}")
+            QMessageBox.critical(self, "Erreur", f"Impossible d'ouvrir la session.\n{exc}")
         finally:
             db.close()
