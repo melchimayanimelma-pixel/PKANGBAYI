@@ -28,7 +28,7 @@ function Download-File([string]$Url, [string]$Destination) {
 if (!(Test-Path $Python)) {
     $pyInstaller = Join-Path $BuildRoot "python-3.10.11-amd64.exe"
     Download-File "https://www.python.org/ftp/python/3.10.11/python-3.10.11-amd64.exe" $pyInstaller
-    $p = Start-Process -FilePath $pyInstaller -ArgumentList @("/quiet", "InstallAllUsers=0", "TargetDir=$PythonHome", "Include_launcher=0", "Include_test=0", "PrependPath=0") -Wait -PassThru
+    $p = Start-Process -FilePath $pyInstaller -ArgumentList "/quiet InstallAllUsers=0 TargetDir=`"$PythonHome`" Include_launcher=0 Include_test=0 PrependPath=0" -Wait -PassThru
     if ($p.ExitCode -ne 0 -or !(Test-Path $Python)) { throw "Installation de Python impossible. Code : $($p.ExitCode)" }
 }
 
