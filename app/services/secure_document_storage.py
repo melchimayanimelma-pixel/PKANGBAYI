@@ -156,7 +156,7 @@ class SecureDocumentStorage:
              document_id: str) -> tuple[str, str, bytes]:
         require_permissions(connection, actor_id, {"document.view"})
         row = connection.execute(
-            """SELECT original_filename, stored_relative_path, size_bytes, sha256
+            """SELECT original_filename, stored_relative_path, size_bytes, sha256, mime_type
                FROM documents WHERE id=?""", (document_id,)
         ).fetchone()
         if row is None:
@@ -189,4 +189,4 @@ class SecureDocumentStorage:
             raise DocumentStorageError("Impossible de déchiffrer le document : clé incorrecte ou fichier altéré.") from exc
         if len(plaintext) != row["size_bytes"] or hashlib.sha256(plaintext).hexdigest() != row["sha256"]:
             raise DocumentStorageError("L'intégrité du document n'est pas valide.")
-        return row["original_filename"], "application/octet-stream", plaintext
+        return row["original_filename"], row["mime_type"] or "application/octet-stream", plaintext
