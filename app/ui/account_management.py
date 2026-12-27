@@ -19,7 +19,7 @@ class AccountManagementDialog(QDialog):
         super().__init__(parent)
         self.database_path = database_path
         self.current_user = current_user
-        self.setWindowTitle("PKANGBAYI — Comptes et rôles")
+        self.setWindowTitle("PKANGBAYI — Comptes du greffe")
         self.resize(1040, 700)
         self.setMinimumSize(760, 560)
         self.setStyleSheet("""
@@ -38,9 +38,9 @@ class AccountManagementDialog(QDialog):
         root = QVBoxLayout(self)
         root.setContentsMargins(24, 22, 24, 22)
         root.setSpacing(14)
-        heading = QLabel("Comptes utilisateurs")
+        heading = QLabel("Comptes du greffe")
         heading.setObjectName("title")
-        subtitle = QLabel("Créer les accès locaux, attribuer un rôle et suspendre un compte si nécessaire.")
+        subtitle = QLabel("Créer et gérer uniquement les comptes du greffe pénitentiaire.")
         subtitle.setObjectName("sub")
         root.addWidget(heading)
         root.addWidget(subtitle)
@@ -93,9 +93,8 @@ class AccountManagementDialog(QDialog):
         self.password.setEchoMode(QLineEdit.Password)
         self.password.setPlaceholderText("12 caractères minimum")
         self.role = QComboBox()
-        self.role.addItem("Greffier — dossiers et registre", "greffier")
-        self.role.addItem("Directeur — supervision et vérification", "directeur")
-        self.role.addItem("Surveillant — consultation limitée", "surveillant")
+        self.role.addItem("Greffier — accès opérationnel", "greffier")
+        self.role.addItem("Greffier principal — gestion du greffe", "greffier_principal")
         form.addRow("Nom complet", self.name)
         form.addRow("Identifiant", self.username)
         form.addRow("Mot de passe initial", self.password)
