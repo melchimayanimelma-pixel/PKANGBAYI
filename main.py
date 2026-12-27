@@ -32,6 +32,7 @@ def main() -> int:
     from PySide2.QtCore import QStandardPaths
     from PySide2.QtWidgets import QApplication, QMessageBox
     from app.database import initialize_database
+    from app.ui.login_dialog import LoginDialog
     from app.ui.main_window import MainWindow
 
     app = QApplication(sys.argv)
@@ -42,12 +43,15 @@ def main() -> int:
     database_path = data_root / "pkangbayi.sqlite3"
     try:
         initialize_database(database_path)
+        login = LoginDialog(str(database_path))
+        if login.exec_() != login.Accepted or not login.user:
+            return 0
+        window = MainWindow(str(database_path), current_user=login.user)
+        window.show()
+        return app.exec_()
     except Exception as exc:
-        QMessageBox.critical(None, "Erreur d'initialisation", f"Impossible de préparer la base locale.\\n\\nDétail : {exc}")
+        QMessageBox.critical(None, "Erreur de démarrage", f"Impossible de démarrer PKANGBAYI.\\n\\nDétail : {exc}")
         return 1
-    window = MainWindow(str(database_path))
-    window.show()
-    return app.exec_()
 
 
 if __name__ == "__main__":
