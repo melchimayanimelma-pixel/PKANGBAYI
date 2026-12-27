@@ -1,12 +1,10 @@
 """First-run administrator setup and local login dialog."""
 from __future__ import annotations
 
-from PySide2.QtCore import Qt
 from PySide2.QtWidgets import (
     QDialog, QVBoxLayout, QFormLayout, QLabel, QLineEdit, QPushButton,
     QMessageBox, QFrame
 )
-
 from app.services.authentication import (
     AuthenticationError, account_count, authenticate, create_initial_administrator
 )
@@ -65,20 +63,24 @@ class LoginDialog(QDialog):
         self.confirm = QLineEdit()
         self.confirm.setEchoMode(QLineEdit.Password)
         self.confirm.setPlaceholderText("Confirmer le mot de passe")
+        self.display_label = QLabel("Nom complet")
+        self.confirm_label = QLabel("Confirmation")
         form.addRow("Identifiant", self.username)
-        self.display_row = form.addRow("Nom complet", self.display_name)
+        form.addRow(self.display_label, self.display_name)
         form.addRow("Mot de passe", self.password)
-        self.confirm_row = form.addRow("Confirmation", self.confirm)
+        form.addRow(self.confirm_label, self.confirm)
         form_root.addLayout(form)
         self.submit = QPushButton()
         self.submit.clicked.connect(self.submit_form)
         form_root.addWidget(self.submit)
         root.addWidget(panel)
-        self.first_run = account_count(self._db()) == 0
-        self.display_name.setVisible(self.first_run)
-        self.confirm.setVisible(self.first_run)
-        self._set_row_visible(form, self.display_row, self.first_run)
-        self._set_row_visible(form, self.confirm_row, self.first_run)
+        db = self._db()
+        try:
+            self.first_run = account_count(db) == 0
+        finally:
+            db.close()
+        for widget in (self.display_label, self.display_name, self.confirm_label, self.confirm):
+            widget.setVisible(self.first_run)
         if self.first_run:
             self.heading.setText("Créer le compte administrateur")
             self.note.setText("Première utilisation : créez le compte principal. Aucun mot de passe par défaut n'est installé.")
@@ -91,16 +93,6 @@ class LoginDialog(QDialog):
         self.confirm.returnPressed.connect(self.submit_form)
         self.username.setFocus()
 
-    @staticmethod
-    def _set_row_visible(form, row, visible):
-        label = form.labelForField(row) if False else None
-        item = form.itemAt(row, QFormLayout.LabelRole)
-        field = form.itemAt(row, QFormLayout.FieldRole)
-        if item and item.widget():
-            item.widget().setVisible(visible)
-        if field and field.widget():
-            field.widget().setVisible(visible)
-
     def _db(self):
         from app.database import open_database
         return open_database(self.database_path)
@@ -111,17 +103,15 @@ class LoginDialog(QDialog):
             if self.first_run:
                 if self.password.text() != self.confirm.text():
                     raise AuthenticationError("Les deux mots de passe ne correspondent pas.")
-                user_id = create_initial_administrator(
+                create_initial_administrator(
                     db, username=self.username.text(), display_name=self.display_name.text(),
                     password=self.password.text()
                 )
-                self.user = authenticate(db, username=self.username.text(), password=self.password.text())
-            else:
-                self.user = authenticate(db, username=self.username.text(), password=self.password.text())
+            self.user = authenticate(db, username=self.username.text(), password=self.password.text())
             self.accept()
         except AuthenticationError as exc:
             QMessageBox.warning(self, "Accès refusé", str(exc))
         except Exception as exc:
-            QMessageBox.critical(self, "Erreur", f"Impossible d'ouvrir la session.\n{exc}")
+            QMessageBox.critical(self, "Erreur", f"Impossible d'ouvrir la session.\\n{exc}")
         finally:
             db.close()
