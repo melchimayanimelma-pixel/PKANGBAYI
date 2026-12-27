@@ -24,7 +24,7 @@ class MainWindow(QMainWindow):
             if label in handlers:b.clicked.connect(handlers[label])
             self.nav_buttons[label]=b; side.addWidget(b)
         side.addSpacing(18); other=QLabel('ADMINISTRATION'); other.setObjectName('navCaption'); side.addWidget(other)
-        self.accounts_button=QPushButton('♙     Comptes utilisateurs'); self.accounts_button.setObjectName('navButton'); self.accounts_button.setMinimumHeight(47); self.accounts_button.clicked.connect(self.open_account_management); side.addWidget(self.accounts_button)
+        self.accounts_button=QPushButton('♙     Comptes du greffe'); self.accounts_button.setObjectName('navButton'); self.accounts_button.setMinimumHeight(47); self.accounts_button.clicked.connect(self.open_account_management); side.addWidget(self.accounts_button)
         db_access=open_database(self.database_path)
         try:
             from app.services.security import user_permissions
