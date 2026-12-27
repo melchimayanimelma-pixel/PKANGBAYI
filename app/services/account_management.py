@@ -1,4 +1,4 @@
-"""Local account administration with server-side permission checks."""
+"""Local account administration restricted to greffe personnel."""
 from __future__ import annotations
 
 import hashlib
@@ -9,27 +9,18 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from argon2 import PasswordHasher
-from app.services.security import AuthorizationError, require_permissions
+from app.services.security import require_permissions
 
 _HASHER = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2)
+GREFFE_PERMISSIONS = {
+    "person.view", "person.register", "person.edit", "committal.register",
+    "committal.view", "detention_title.view", "detention_title.register",
+    "document.register", "alerts.view", "audit.view"
+}
 ROLE_DEFINITIONS = {
-    "greffier": ("Greffier", {
-        "person.view", "person.register", "person.edit", "committal.register",
-        "committal.view", "detention_title.view", "detention_title.register",
-        "document.register", "alerts.view", "audit.view"
-    }),
-    "directeur": ("Directeur", {
-        "person.view", "person.register", "person.edit", "committal.register",
-        "committal.view", "detention_title.view", "detention_title.register",
-        "detention_title.verify", "document.register", "document.verify",
-        "alerts.view", "audit.view", "users.manage"
-    }),
-    "surveillant": ("Surveillant", {"person.view", "committal.view"}),
-    "administrateur": ("Administrateur", {
-        "person.view", "person.register", "person.edit", "committal.register",
-        "committal.view", "detention_title.view", "detention_title.register",
-        "detention_title.verify", "document.register", "document.verify",
-        "alerts.view", "audit.view", "users.manage", "settings.manage"
+    "greffier": ("Greffier", GREFFE_PERMISSIONS),
+    "greffier_principal": ("Greffier principal", GREFFE_PERMISSIONS | {
+        "detention_title.verify", "document.verify", "users.manage", "settings.manage"
     }),
 }
 
@@ -46,14 +37,10 @@ def _audit(connection: sqlite3.Connection, actor_id: str, action: str,
     previous_hash = previous["event_hash"] if previous else None
     event_id = str(uuid4())
     timestamp = datetime.now(timezone.utc).isoformat()
-    payload = {
-        "id": event_id, "occurred_at_utc": timestamp, "user_id": actor_id,
-        "action": action, "entity_type": "user_account", "entity_id": entity_id,
-        "reason": reason, "previous_event_hash": previous_hash
-    }
-    digest = hashlib.sha256(
-        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()
+    payload = {"id": event_id, "occurred_at_utc": timestamp, "user_id": actor_id,
+               "action": action, "entity_type": "user_account", "entity_id": entity_id,
+               "reason": reason, "previous_event_hash": previous_hash}
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
     connection.execute(
         """INSERT INTO audit_events
            (id, occurred_at_utc, user_id, action, entity_type, entity_id,
@@ -64,7 +51,6 @@ def _audit(connection: sqlite3.Connection, actor_id: str, action: str,
 
 
 def ensure_default_roles(connection: sqlite3.Connection) -> None:
-    """Create the reviewed least-privilege role presets without overwriting custom grants."""
     permission_codes = sorted({code for _, grants in ROLE_DEFINITIONS.values() for code in grants})
     for code in permission_codes:
         connection.execute(
@@ -112,10 +98,10 @@ def create_account(connection: sqlite3.Connection, *, actor_id: str,
     if len(password) < 12:
         raise AccountManagementError("Le mot de passe doit contenir au moins 12 caractères.")
     if role_code not in ROLE_DEFINITIONS:
-        raise AccountManagementError("Le rôle sélectionné n'est pas autorisé.")
+        raise AccountManagementError("Seuls les comptes du greffe sont autorisés.")
     role = connection.execute("SELECT id FROM roles WHERE role_code=?", (role_code,)).fetchone()
     if role is None:
-        raise AccountManagementError("Les rôles par défaut ne sont pas initialisés.")
+        raise AccountManagementError("Les rôles du greffe ne sont pas initialisés.")
     user_id = str(uuid4())
     connection.execute("BEGIN IMMEDIATE")
     try:
@@ -124,12 +110,10 @@ def create_account(connection: sqlite3.Connection, *, actor_id: str,
             """INSERT INTO user_accounts
                (id, username, password_hash, display_name, active, must_change_password, created_at)
                VALUES (?, ?, ?, ?, 1, 1, ?)""",
-            (user_id, username, _HASHER.hash(password), display_name,
-             datetime.now(timezone.utc).isoformat())
+            (user_id, username, _HASHER.hash(password), display_name, datetime.now(timezone.utc).isoformat())
         )
-        connection.execute("INSERT INTO user_roles(user_id, role_id) VALUES (?, ?)",
-                           (user_id, role["id"]))
-        _audit(connection, actor_id, "user.create", user_id, "Création d'un compte local")
+        connection.execute("INSERT INTO user_roles(user_id, role_id) VALUES (?, ?)", (user_id, role["id"]))
+        _audit(connection, actor_id, "user.create", user_id, "Création d'un compte du greffe")
         connection.commit()
         return user_id
     except Exception:
@@ -145,29 +129,24 @@ def set_account_active(connection: sqlite3.Connection, *, actor_id: str,
     connection.execute("BEGIN IMMEDIATE")
     try:
         require_permissions(connection, actor_id, {"users.manage"})
-        target = connection.execute(
-            "SELECT id, active FROM user_accounts WHERE id=?", (target_user_id,)
-        ).fetchone()
+        target = connection.execute("SELECT id, active FROM user_accounts WHERE id=?", (target_user_id,)).fetchone()
         if target is None:
             raise AccountManagementError("Compte introuvable.")
         if not active:
-            is_admin = connection.execute(
+            is_primary = connection.execute(
                 """SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id
-                   WHERE ur.user_id=? AND r.role_code='administrateur'""",
-                (target_user_id,)
+                   WHERE ur.user_id=? AND r.role_code='greffier_principal'""", (target_user_id,)
             ).fetchone()
-            if is_admin:
+            if is_primary:
                 remaining = connection.execute(
                     """SELECT COUNT(*) FROM user_accounts u
-                       JOIN user_roles ur ON ur.user_id=u.id
-                       JOIN roles r ON r.id=ur.role_id
-                       WHERE u.active=1 AND u.id<>? AND r.role_code='administrateur'""",
+                       JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id
+                       WHERE u.active=1 AND u.id<>? AND r.role_code='greffier_principal'""",
                     (target_user_id,)
                 ).fetchone()[0]
                 if remaining < 1:
-                    raise AccountManagementError("Impossible de désactiver le dernier administrateur actif.")
-        connection.execute("UPDATE user_accounts SET active=? WHERE id=?",
-                           (1 if active else 0, target_user_id))
+                    raise AccountManagementError("Impossible de désactiver le dernier compte principal du greffe.")
+        connection.execute("UPDATE user_accounts SET active=? WHERE id=?", (1 if active else 0, target_user_id))
         _audit(connection, actor_id, "user.activate" if active else "user.deactivate",
                target_user_id, "Modification de l'état du compte")
         connection.commit()
