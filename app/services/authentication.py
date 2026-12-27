@@ -22,6 +22,7 @@ ADMIN_PERMISSIONS = (
     ("detention_title.register", "Enregistrer un titre de détention"),
     ("detention_title.verify", "Vérifier un titre de détention"),
     ("document.register", "Enregistrer une pièce documentaire"),
+    ("document.view", "Consulter les pièces documentaires"),
     ("document.verify", "Vérifier une pièce documentaire"),
     ("alerts.view", "Consulter les échéances et alertes"),
     ("audit.view", "Consulter le journal de traçabilité"),
