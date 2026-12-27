@@ -15,7 +15,7 @@ _HASHER = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2)
 GREFFE_PERMISSIONS = {
     "person.view", "person.register", "person.edit", "committal.register",
     "committal.view", "detention_title.view", "detention_title.register",
-    "document.register", "alerts.view", "audit.view"
+    "document.register", "document.view", "alerts.view", "audit.view"
 }
 ROLE_DEFINITIONS = {
     "greffier": ("Greffier", GREFFE_PERMISSIONS),
