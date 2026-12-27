@@ -1,12 +1,15 @@
 from __future__ import annotations
 from datetime import datetime, timezone
+from pathlib import Path
+import mimetypes
 from PySide2.QtCore import QDate, Qt
 from PySide2.QtGui import QKeySequence
-from PySide2.QtWidgets import QScrollArea, QFrame, QShortcut
+from PySide2.QtWidgets import QScrollArea, QFrame, QShortcut, QFileDialog, QInputDialog, QTableWidget, QTableWidgetItem
 from PySide2.QtWidgets import QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QLineEdit,QComboBox,QDateEdit,QPushButton,QDialogButtonBox,QMessageBox,QWidget
 from app.database import open_database
 from app.database.connection import new_id
 from app.services.person_registration import register_person_and_file
+from app.services.secure_document_storage import SecureDocumentStorage
 from app.ui.operational_views import DataListDialog
 
 class FacilityDialog(QDialog):
@@ -55,17 +58,148 @@ class PersonRegistrationDialog(QDialog):
         finally: db.close()
         QMessageBox.information(self,'Dossier créé','La fiche et le dossier pénal sont enregistrés. La personne n’est pas encore inscrite au registre d’écrou.'); self.accept()
 
+
+class PersonDocumentsDialog(QDialog):
+    def __init__(self, database_path, person_id, actor_id, parent=None):
+        super().__init__(parent)
+        self.path, self.person_id, self.actor_id = database_path, person_id, actor_id
+        self.storage = SecureDocumentStorage(Path(database_path).parent / "pkangbayi_documents")
+        self.setWindowTitle("PKANGBAYI — Pièces du dossier individuel")
+        self.resize(1050, 680)
+        self.setMinimumSize(760, 500)
+        root = QVBoxLayout(self)
+        title = QLabel("Documents et pièces justificatives")
+        title.setStyleSheet("font-size:26px;font-weight:800;color:#173b66;")
+        note = QLabel("Les pièces sont chiffrées sur le disque. L'export crée volontairement une copie déchiffrée à l'emplacement que vous choisissez.")
+        note.setWordWrap(True)
+        note.setStyleSheet("font-size:15px;color:#7a531b;background:#fff4df;padding:10px;border-radius:7px;")
+        root.addWidget(title)
+        root.addWidget(note)
+        self.table = QTableWidget(0, 4)
+        self.table.setHorizontalHeaderLabels(["CATÉGORIE", "NOM DU FICHIER", "DATE DE RÉCEPTION", "VÉRIFICATION"])
+        self.table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.table.setSelectionMode(QTableWidget.SingleSelection)
+        self.table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.table.setAlternatingRowColors(True)
+        self.table.setColumnWidth(0, 190)
+        self.table.setColumnWidth(2, 170)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.verticalHeader().setDefaultSectionSize(42)
+        root.addWidget(self.table, 1)
+        actions = QHBoxLayout()
+        upload = QPushButton("＋ Ajouter une pièce")
+        export = QPushButton("Exporter une copie")
+        close = QPushButton("Fermer")
+        upload.clicked.connect(self.upload_document)
+        export.clicked.connect(self.export_document)
+        close.clicked.connect(self.accept)
+        actions.addWidget(upload)
+        actions.addWidget(export)
+        actions.addStretch()
+        actions.addWidget(close)
+        root.addLayout(actions)
+        self.setStyleSheet("QDialog{background:#f4f6fa;font-family:'Segoe UI';} QTableWidget{background:white;font-size:16px;gridline-color:#e8edf3;} QHeaderView::section{background:#eaf0f7;padding:10px;font-size:13px;font-weight:700;} QPushButton{padding:10px 16px;font-size:15px;}")
+        self.reload()
+
+    def reload(self):
+        db = open_database(self.path)
+        try:
+            rows = db.execute(
+                """SELECT id, document_category, original_filename, received_at, verification_status
+                   FROM documents WHERE owner_entity_type='person' AND owner_entity_id=?
+                   ORDER BY uploaded_at DESC""", (self.person_id,)
+            ).fetchall()
+        finally:
+            db.close()
+        self.table.setRowCount(len(rows))
+        for index, row in enumerate(rows):
+            values = [row["document_category"], row["original_filename"], row["received_at"], row["verification_status"]]
+            for col, value in enumerate(values):
+                item = QTableWidgetItem(str(value or "—"))
+                if col == 0:
+                    item.setData(Qt.UserRole, row["id"])
+                self.table.setItem(index, col, item)
+
+    def upload_document(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Choisir une pièce du dossier", "", "Documents (*.pdf *.jpg *.jpeg *.png *.doc *.docx *.odt *.txt);;Tous les fichiers (*)")
+        if not path:
+            return
+        category, ok = QInputDialog.getItem(self, "Catégorie", "Type de pièce :", [
+            "Pièce d'identité", "Titre de détention", "Décision judiciaire",
+            "Acte de procédure", "Autre pièce administrative"
+        ], 0, False)
+        if not ok:
+            return
+        reason, ok = QInputDialog.getText(self, "Motif de dépôt", "Motif d'enregistrement de la pièce :")
+        if not ok or not reason.strip():
+            QMessageBox.warning(self, "Motif obligatoire", "Saisissez le motif de dépôt pour assurer la traçabilité.")
+            return
+        try:
+            content = Path(path).read_bytes()
+            now = datetime.now(timezone.utc).isoformat()
+            db = open_database(self.path)
+            try:
+                self.storage.store(
+                    db, actor_id=self.actor_id, person_id=self.person_id, category=category,
+                    original_filename=Path(path).name, content=content,
+                    mime_type=mimetypes.guess_type(path)[0], received_at=now,
+                    document_date=None, reason=reason.strip(), now=now
+                )
+            finally:
+                db.close()
+            self.reload()
+            QMessageBox.information(self, "Pièce enregistrée", "La pièce a été chiffrée et ajoutée au dossier individuel.")
+        except Exception as exc:
+            QMessageBox.critical(self, "Ajout impossible", str(exc))
+
+    def export_document(self):
+        row = self.table.currentRow()
+        if row < 0:
+            QMessageBox.information(self, "Sélection requise", "Sélectionnez une pièce à exporter.")
+            return
+        item = self.table.item(row, 0)
+        document_id = item.data(Qt.UserRole)
+        db = open_database(self.path)
+        try:
+            filename, mime_type, content = self.storage.open(db, actor_id=self.actor_id, document_id=document_id)
+        except Exception as exc:
+            QMessageBox.critical(self, "Ouverture impossible", str(exc))
+            return
+        finally:
+            db.close()
+        destination, _ = QFileDialog.getSaveFileName(self, "Exporter une copie déchiffrée", filename, "Tous les fichiers (*)")
+        if not destination:
+            return
+        try:
+            Path(destination).write_bytes(content)
+            QMessageBox.information(self, "Export terminé", "Une copie déchiffrée a été enregistrée à l'emplacement choisi. Protégez cette copie comme un document confidentiel.")
+        except Exception as exc:
+            QMessageBox.critical(self, "Export impossible", str(exc))
+
+
 class PersonDirectoryDialog(DataListDialog):
-    def __init__(self,path,parent=None):
-        self.path=path; self.reload_rows(); super().__init__(path,'Personnes détenues et dossiers individuels','Répertoire des fiches enregistrées. Une fiche sans admission est clairement identifiée.', ['Nom','Postnom','Prénom(s)','Naissance','Sexe','Nationalité','Référence dossier','Établissement','Statut'],self.rows,parent)
+    def __init__(self,path,parent=None,current_user=None):
+        self.path=path; self.current_user=current_user or getattr(parent,'current_user',None); self.reload_rows(); super().__init__(path,'Personnes détenues et dossiers individuels','Répertoire des fiches enregistrées. Une fiche sans admission est clairement identifiée.', ['Nom','Postnom','Prénom(s)','Naissance','Sexe','Nationalité','Référence dossier','Établissement','Statut','ID INTERNE'],self.rows,parent)
+        self.table.setColumnHidden(9, True)
         add=QPushButton('＋  Nouveau dossier individuel'); add.clicked.connect(self.add_person); self.layout().insertWidget(3,add)
+        docs=QPushButton('▤  Documents du dossier sélectionné'); docs.clicked.connect(self.open_documents); self.layout().insertWidget(4,docs)
     def reload_rows(self):
         db=open_database(self.path)
         try:
-            rows=db.execute('''SELECT p.family_name,p.other_names,p.given_names,p.date_of_birth,p.sex_as_recorded,p.nationality,pf.local_file_reference,f.official_name,CASE WHEN EXISTS(SELECT 1 FROM committal_records c WHERE c.person_id=p.id AND c.status IN ('registered','corrected')) THEN 'Inscrit au registre' ELSE 'Dossier ouvert — admission non enregistrée' END FROM persons p LEFT JOIN penal_files pf ON pf.person_id=p.id AND pf.file_state='active' LEFT JOIN facilities f ON f.id=pf.facility_id ORDER BY p.family_name,p.given_names''').fetchall(); self.rows=[tuple(r) for r in rows]
+            rows=db.execute('''SELECT p.family_name,p.other_names,p.given_names,p.date_of_birth,p.sex_as_recorded,p.nationality,pf.local_file_reference,f.official_name,CASE WHEN EXISTS(SELECT 1 FROM committal_records c WHERE c.person_id=p.id AND c.status IN ('registered','corrected')) THEN 'Inscrit au registre' ELSE 'Dossier ouvert — admission non enregistrée' END,p.id FROM persons p LEFT JOIN penal_files pf ON pf.person_id=p.id AND pf.file_state='active' LEFT JOIN facilities f ON f.id=pf.facility_id ORDER BY p.family_name,p.given_names''').fetchall(); self.rows=[tuple(r) for r in rows]
         finally: db.close()
+    def open_documents(self):
+        row=self.table.currentRow()
+        if row < 0:
+            QMessageBox.information(self,'Sélection requise','Sélectionnez d’abord un dossier individuel.')
+            return
+        if not self.current_user:
+            QMessageBox.warning(self,'Session requise','La session du greffier est introuvable.')
+            return
+        person_id=self.table.item(row,9).text()
+        PersonDocumentsDialog(self.path,person_id,self.current_user['id'],self).exec_()
     def add_person(self):
         if PersonRegistrationDialog(self.path,self).exec_()==QDialog.Accepted:
             self.reload_rows(); self._all_rows=[tuple('' if v is None else str(v) for v in r) for r in self.rows]; self._populate()
 
-def open_person_directory(database_path,parent=None): PersonDirectoryDialog(database_path,parent).exec_()
+def open_person_directory(database_path,parent=None,current_user=None): PersonDirectoryDialog(database_path,parent,current_user).exec_()
