@@ -11,8 +11,9 @@ if (!(Test-Path (Join-Path $Root "main.py")) -or !(Test-Path (Join-Path $Root "r
 $BuildRoot = Join-Path $env:LOCALAPPDATA "PKANGBAYI-BuildTools"
 $PythonHome = Join-Path $BuildRoot "Python310"
 $Python = Join-Path $PythonHome "python.exe"
-$InnoHome = Join-Path $env:ProgramFiles "Inno Setup 6"
+$InnoHome = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6"
 $ISCC = Join-Path $InnoHome "ISCC.exe"
+if (!(Test-Path $ISCC)) { $ISCC = Join-Path $env:ProgramFiles "Inno Setup 6\\ISCC.exe" }
 New-Item -ItemType Directory -Force -Path $BuildRoot, (Join-Path $Root "installer") | Out-Null
 
 function Download-File([string]$Url, [string]$Destination) {
@@ -76,11 +77,11 @@ $target = Join-Path $BuildRoot "test-install"
 $marker = Join-Path $BuildRoot "qt-self-test.txt"
 Remove-Item $target -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $marker -Force -ErrorAction SilentlyContinue
-$p = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$target") -Wait -PassThru
+$p = Start-Process -FilePath $installer -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`"" -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "Installation de test échouée : $($p.ExitCode)" }
 $exe = Join-Path $target "PKANGBAYI.exe"
 if (!(Test-Path $exe)) { throw "PKANGBAYI.exe absent de l'installation." }
-$t = Start-Process -FilePath $exe -ArgumentList @("--self-test-qt", $marker) -WorkingDirectory $target -Wait -PassThru
+$t = Start-Process -FilePath $exe -ArgumentList "--self-test-qt `"$marker`"" -WorkingDirectory $target -Wait -PassThru
 if (!(Test-Path $marker)) { throw "Le test Qt n'a produit aucun rapport. Code : $($t.ExitCode)" }
 $report = Get-Content $marker -Raw
 if ($t.ExitCode -ne 0 -or !$report.StartsWith("OK Qt")) { throw "Le test Qt a échoué : $report" }
