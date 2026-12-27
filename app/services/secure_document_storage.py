@@ -43,6 +43,10 @@ def _dpapi_protect(data: bytes) -> bytes:
     if os.name != "nt":
         raise DocumentStorageError("La protection de la clé nécessite Windows.")
     crypt32, kernel32 = ctypes.windll.crypt32, ctypes.windll.kernel32
+    crypt32.CryptProtectData.argtypes = [ctypes.POINTER(_DATA_BLOB), wintypes.LPCWSTR, ctypes.POINTER(_DATA_BLOB), ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(_DATA_BLOB)]
+    crypt32.CryptProtectData.restype = wintypes.BOOL
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
     source, keepalive = _blob(data)
     output = _DATA_BLOB()
     if not crypt32.CryptProtectData(ctypes.byref(source), "PKANGBAYI document key",
@@ -58,6 +62,10 @@ def _dpapi_unprotect(data: bytes) -> bytes:
     if os.name != "nt":
         raise DocumentStorageError("La protection de la clé nécessite Windows.")
     crypt32, kernel32 = ctypes.windll.crypt32, ctypes.windll.kernel32
+    crypt32.CryptUnprotectData.argtypes = [ctypes.POINTER(_DATA_BLOB), ctypes.POINTER(wintypes.LPWSTR), ctypes.POINTER(_DATA_BLOB), ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(_DATA_BLOB)]
+    crypt32.CryptUnprotectData.restype = wintypes.BOOL
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
     source, keepalive = _blob(data)
     output = _DATA_BLOB()
     if not crypt32.CryptUnprotectData(ctypes.byref(source), None, None, None, None,
@@ -113,7 +121,7 @@ class SecureDocumentStorage:
             raise DocumentStorageError("Le fichier est vide ou illisible.")
         if len(content) > _MAX_DOCUMENT_BYTES:
             raise DocumentStorageError("La taille maximale autorisée est de 100 Mo.")
-        if not original_filename or Path(original_filename).name != original_filename or any(
+        if not original_filename or Path(original_filename).name != original_filename or "/" in original_filename or "\\\\" in original_filename or any(
             ord(char) < 32 for char in original_filename
         ):
             raise DocumentStorageError("Nom de fichier original invalide.")
