@@ -35,3 +35,10 @@ Ne pas automatiser une décision judiciaire ou administrative. Ne pas traiter un
 - Le contrôle documentaire doit être possible par examen manuel des pièces papier et saisie des références/constatations par un agent autorisé.
 - SHA-256 désigne uniquement l'empreinte cryptographique du fichier pour vérifier son intégrité ; ce n'est pas une empreinte digitale humaine.
 - Toute capture photo ou biométrie future est facultative et ne peut devenir une condition bloquante du workflow.
+
+
+## Mise à jour du périmètre et de l'état — 27 décembre 2026
+- Périmètre métier : greffier uniquement. Aucun compte directeur ou surveillant, aucune fonction qui attribue au greffe les décisions du directeur ou de l'autorité judiciaire.
+- Réalisé dans le code : authentification Argon2id, renouvellement obligatoire du mot de passe initial, rôles greffier/greffier principal, ajout et export contrôlé des pièces documentaires chiffrées dans les dossiers individuels.
+- À faire ensuite : (1) intégrer la procédure de récupération de clé compatible avec les sauvegardes USB et la restauration ; (2) compléter l'écran dossier individuel avec consultation détaillée des données et historique ; (3) lier les titres de détention et actes judiciaires aux pièces ; (4) protéger les dossiers médicaux par exclusion stricte du greffe ; (5) valider sur Windows 10 version 1607.
+- CI/build : les deux workflows récents échouent avant toute étape de job (`steps: []`). Ce résultat ne valide ni n'invalide le code ; la compilation et les tests restent à confirmer. Aucun nouvel installateur disponible.
