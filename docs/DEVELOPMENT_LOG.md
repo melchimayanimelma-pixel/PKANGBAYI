@@ -108,3 +108,13 @@ Pour chaque étape, consigner :
 - Les contrôles documentaires et titres doivent être faisables manuellement à partir des pièces papier, avec comparaison des mentions et saisie des résultats.
 - Clarification : SHA-256 est une empreinte cryptographique informatique du fichier, non une empreinte digitale humaine.
 - Une éventuelle capture photo/biométrie demeure facultative ; les signatures ou empreintes demandées sur papier restent des gestes physiques indépendants de l'application.
+
+
+## Authentification du greffe et pièces chiffrées — 27 décembre 2026
+- Correction du périmètre : les comptes directeur et surveillant ont été retirés des rôles proposés. Seuls greffier et greffier principal subsistent.
+- Le compte initial est désormais « greffier principal » ; les nouveaux comptes du greffe doivent changer leur mot de passe temporaire avant d'entrer dans l'application.
+- Nouveau service `app/services/secure_document_storage.py` : AES-256-GCM, clé de 256 bits protégée avec DPAPI Windows, stockage opaque, taille maximale, contrôle SHA-256 après déchiffrement, prévention des chemins traversants et journal d'accès.
+- L'interface des dossiers individuels permet d'ajouter une pièce, consulter la liste et exporter volontairement une copie déchiffrée. Les copies exportées doivent être protégées par l'utilisateur.
+- Tests ajoutés : `tests/test_secure_document_storage.py` et test de changement obligatoire de mot de passe.
+- Les runs CI/build les plus récents se terminent avec des jobs sans étapes exécutées (`steps: []`). Le code n'a donc pas encore été validé par les runners Windows ; aucun APK/EXE ne doit être annoncé comme prêt.
+- Point de vigilance avant le module de sauvegarde : une clé DPAPI liée au profil Windows n'est pas automatiquement récupérable sur un autre compte Windows ou après réinstallation. Prévoir un mécanisme de récupération chiffré et testé.
