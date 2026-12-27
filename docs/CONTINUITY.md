@@ -151,3 +151,14 @@ Consulter le dépôt GitHub PKANGBAYI, lire d'abord `docs/CONTINUITY.md`, puis l
 
 ## Exigence matérielle utilisateur — 24 décembre 2026
 L'utilisateur ne dispose pas d'un scanner d'empreintes digitales ni d'un appareil photo pour le contrôle des dossiers. Ne jamais rendre ces équipements obligatoires. Concevoir les workflows pour fonctionner avec vérification manuelle des pièces papier, comparaison des mentions et saisie des références/observations par un agent habilité. Distinguer explicitement l'empreinte SHA-256 d'un fichier (intégrité informatique) de l'empreinte digitale humaine. Toute photo/biométrie éventuelle reste optionnelle. Les signatures/empreintes requises par les registres papier sont traitées comme formalités physiques, sans capteur informatique.
+
+
+## Périmètre corrigé et gestion documentaire — 27 décembre 2026
+- Périmètre confirmé par l'utilisateur : PKANGBAYI est un outil métier réservé au greffier. Ne pas créer de profils directeur, surveillant ou autres métiers pénitentiaires. Les comptes applicatifs restent des comptes du greffe (greffier / greffier principal) ; le greffier principal peut gérer les accès et les vérifications distinctes.
+- Authentification locale : Argon2id, journal de connexion, compte initial greffier principal, renouvellement obligatoire du mot de passe initial avant ouverture de la session.
+- Gestion des comptes révisée : seuls les rôles greffier et greffier principal sont proposés. Aucun rôle directeur ou surveillant ne doit être ajouté.
+- Ajout de `app/services/secure_document_storage.py` : chiffrement AES-256-GCM des fichiers, clé protégée par Windows DPAPI pour l'utilisateur Windows courant, chemins générés, contrôle de taille (100 Mo), contrôle d'intégrité SHA-256 après déchiffrement et journalisation de consultation/export.
+- Interface des dossiers individuels : bouton « Documents du dossier sélectionné », ajout d'une pièce par catégorie, liste des pièces, export déchiffré volontaire vers l'emplacement choisi. Les documents médicaux ne sont pas proposés dans les catégories ; ne pas ouvrir les dossiers médicaux au greffe.
+- Sauvegarde/restauration : la clé DPAPI liée au profil Windows doit faire l'objet d'une procédure de transfert/récupération protégée avant de déclarer les sauvegardes restaurables sur un autre profil ou une autre installation Windows.
+- Tests ajoutés pour le renouvellement obligatoire du mot de passe et le stockage chiffré. Les exécutions GitHub Actions des commits récents échouent sans étapes exécutées (`steps: []`) ; ne pas interpréter cela comme un échec des tests source ni annoncer une compilation validée. Aucun nouvel installateur n'est disponible pour ces changements.
+- Continuer uniquement avec des données fictives jusqu'à validation complète de sécurité, sauvegarde/restauration et installation Windows 1607.
