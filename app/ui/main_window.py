@@ -63,7 +63,7 @@ class MainWindow(QMainWindow):
             values[1]=db.execute("SELECT COUNT(*) FROM committal_records WHERE status IN ('registered','corrected') AND substr(admitted_at,1,10)=?",(today,)).fetchone()[0]
             values[2]=db.execute('SELECT COUNT(*) FROM persons').fetchone()[0]
             values[3]=db.execute("SELECT COUNT(*) FROM detention_titles WHERE title_status='confirmed' AND valid_until IS NOT NULL AND valid_until>=? AND valid_until<=?",(today,limit)).fetchone()[0]
-            activities=db.execute("SELECT occurred_at_utc,action,entity_type,COALESCE(entity_id,''),COALESCE(reason,'') FROM audit_events ORDER BY occurred_at_utc DESC,rowid DESC LIMIT 6").fetchall()
+            activities=db.execute("SELECT occurred_at_utc, action, entity_type, COALESCE(entity_id, '') AS entity_id, COALESCE(reason, '') AS reason FROM audit_events ORDER BY occurred_at_utc DESC, rowid DESC LIMIT 6").fetchall()
         except Exception:
             activities=[]
         finally: db.close()
