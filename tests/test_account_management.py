@@ -54,7 +54,7 @@ def test_non_manager_cannot_list_or_create_accounts(tmp_path):
         with pytest.raises(AuthorizationError):
             create_account(
                 db, actor_id=clerk_id, username="intrus",
-                display_name="Intrus", password=PASSWORD, role_code="surveillant"
+                display_name="Intrus", password=PASSWORD, role_code="directeur"
             )
     finally:
         db.close()
