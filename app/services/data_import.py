@@ -253,7 +253,7 @@ def suggest_mapping(headers: Iterable[str]) -> dict[str, str]:
         "offence_description_as_received": {"infraction", "faits reproches", "qualification", "offence"},
         "local_file_reference": {"numero ecrou", "n ecrou", "n° ecrou", "n° d ecrou", "numero d ecrou", "reference dossier penal", "reference dossier", "penal file reference"},
         "procedural_role": {"qualite", "role procedural", "qualite procedurale", "procedural role"},
-        "valid_from": {"date rattachement", "date entree en cause", "date debut role", "valid from"},
+        "valid_from": {"date rattachement", "date de rattachement", "date entree en cause", "date debut role", "valid from"},
     }
     normalized = {_norm(str(header)): str(header) for header in headers}
     result = {}
