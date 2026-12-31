@@ -2,7 +2,7 @@
 
 Mise à jour : 31 décembre 2026
 Branche : `develop`
-HEAD observé lors de la mise à jour : `e219fc95c49f45d872f37aabbadc4ed6284bbaf6`
+HEAD observé lors de la mise à jour : `1f1c9d0dd43c06649422313341a44bf7d20b3be1`
 
 Ce rapport distingue le code présent des fonctions effectivement testées. Il ne constitue pas une certification juridique ou de sécurité.
 
@@ -13,7 +13,8 @@ Ce rapport distingue le code présent des fonctions effectivement testées. Il n
 - Tableau de bord, répertoire des personnes, création de dossier individuel et registre d'écrou.
 - Flux métier d'admission contrôlé : titre confirmé, document source vérifié, autorité d'admission consignée, transaction et audit.
 - Services de documents chiffrés AES-GCM avec clé protégée par DPAPI.
-- Écrans de gestion des titres, vérification des documents, dossiers pénaux, index documentaire et paramètres d'établissement.
+- Écrans de gestion des titres, vérification et consultation des documents, dossiers pénaux, index documentaire et paramètres d'établissement.
+- Le chargement des métadonnées dans l'écran Documents est désormais conditionné par les permissions `document.view` ou `document.verify`; la sélection des personnes à rattacher est chargée uniquement pour `document.register`. Les contrôles de l'interface suivent ces permissions. Ce contrôle d'interface ne remplace pas une revue complète des permissions de tous les services.
 - Échéances/alertes et journal de traçabilité.
 
 ## 2. Importation Excel / CSV / Access — état réel
@@ -56,15 +57,16 @@ Ne perds jamais le mot de passe de sauvegarde : il n'est pas récupérable par l
 
 ## 4. Vérifications CI disponibles
 
-- Commit `88cdc1fa5a31ce485892572f1a1ee857d8f753da` : CI Windows réussie, 36 tests passés ; build/installateur Windows réussi et test Qt.
-- Commit `14bab1b198feb484484990c9f42470b5c79bc8cb` : CI Windows réussie, 37 tests passés.
-- Après ce commit, des modifications ont été apportées à la restauration WAL, au contrôle d'accès des titres, à l'historique des imports et à l'interface. Les workflows correspondants doivent encore être confirmés avant de publier un nouvel installateur.
+- Commit `1f1c9d0dd43c06649422313341a44bf7d20b3be1` : workflow CI Windows réussi (run `52956454981`).
+- Même commit : workflow de compilation Windows Qt 5 réussi (run `52956454969`). Le workflow a exécuté les tests, construit l'application et l'installateur, installé silencieusement ce dernier sur le runner Windows, puis vérifié le chargement de `QApplication` et `QWidget` (`OK Qt 5.15.2 QApplication QWidget`).
+- Installateur publié par ce workflow : version de développement `pkangbayi-build-0.1.1-106`, fichier `PKANGBAYI-Setup-0.1.1.exe` (130 289 108 octets). Cette vérification a été faite sur un runner Windows GitHub ; elle ne prouve pas à elle seule le fonctionnement sur un poste réel Windows 10 version 1607.
+- Les workflows démontrent le succès des tests automatisés et du test d'installation/chargement Qt. Ils ne remplacent pas les essais fonctionnels métier, la validation juridique, ni les essais DPAPI/USB sur matériel réel.
 
-Le dernier installateur précédemment publié ne contient pas les nouvelles fonctions ajoutées depuis. Ne pas le présenter comme la version finale.
+Le dernier installateur est une version de développement, pas une version finale certifiée.
 
 ## 5. Travaux encore nécessaires avant déclaration de finalisation
 
-1. Obtenir une validation complète des workflows sur le HEAD actuel et corriger chaque échec.
+1. Maintenir les workflows verts sur chaque nouveau HEAD et corriger chaque échec.
 2. Tester l'importation avec de vrais fichiers de test fictifs .xlsx, .xls, CSV, .mdb et .accdb, y compris la présence/absence du pilote ACE.
 3. Étendre l'importation aux affaires judiciaires, décisions et données historiques de registre, sans confirmer automatiquement les titres et sans fabriquer les documents source.
 4. Tester sauvegarde/restauration réelle Windows DPAPI sur un autre compte/profil et un autre ordinateur autorisé ; tester coupure, intégrité, volumes importants et retour arrière.
@@ -72,7 +74,7 @@ Le dernier installateur précédemment publié ne contient pas les nouvelles fon
 6. Compléter les rapports, impressions réglementaires, correspondances, transferts et archives après validation juridique.
 7. Ajouter tests UI/flux de bout en bout et tests de permissions pour tous les écrans.
 8. Tester installation propre, mise à niveau, données préexistantes et fonctionnement réel sur Windows 10 version 1607.
-9. Publier une nouvelle release seulement après validation du build et des tests de restauration.
+9. Publier une version de développement après validation du build ; ne déclarer une version finale qu'après les essais métier, juridiques, DPAPI/USB et Windows 10 version 1607.
 
 ## 6. Règles de protection
 
