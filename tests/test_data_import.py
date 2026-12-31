@@ -250,3 +250,41 @@ def test_import_judicial_case_rolls_back_when_file_reference_is_unknown(tmp_path
         assert db.execute("SELECT COUNT(*) FROM judicial_cases").fetchone()[0] == 0
     finally:
         db.close()
+
+
+
+def test_one_historical_case_can_be_linked_to_two_exact_person_files(tmp_path):
+    db, facility_id, user_id = _database(tmp_path)
+    try:
+        first_person, _ = _judicial_case_fixture(db, facility_id, user_id)
+        second_person, second_file = new_id(), new_id()
+        db.execute(
+            "INSERT INTO persons(id,family_name,given_names,created_at,created_by) VALUES(?,?,?,?,?)",
+            (second_person, "MUKENDI", "Paul", "2026-01-02", user_id),
+        )
+        db.execute(
+            """INSERT INTO penal_files(id,person_id,facility_id,local_file_reference,opened_at,created_by)
+               VALUES(?,?,?,?,?,?)""",
+            (second_file, second_person, facility_id, "REG-2020-0043", "2020-03-03", user_id),
+        )
+        rows = validate_judicial_case_rows(
+            [
+                {"Affaire": "TGI/2020/99", "Tribunal": "TGI", "N° écrou": "REG-2020-0042",
+                 "Qualité": "Prévenu", "Date rattachement": "02/03/2020"},
+                {"Affaire": "TGI/2020/99", "Tribunal": "TGI", "N° écrou": "REG-2020-0043",
+                 "Qualité": "Prévenu", "Date rattachement": "03/03/2020"},
+            ],
+            {"case_number": "Affaire", "jurisdiction_name": "Tribunal",
+             "local_file_reference": "N° écrou", "procedural_role": "Qualité",
+             "valid_from": "Date rattachement"},
+        )
+        result = import_judicial_case_rows(
+            db, facility_id=facility_id, actor_id=user_id, reason="Test multi-personnes",
+            source_name="dossiers.xlsx", rows=rows,
+        )
+        assert result["imported"] == 2
+        assert db.execute("SELECT COUNT(*) FROM judicial_cases").fetchone()[0] == 1
+        linked = {row["person_id"] for row in db.execute("SELECT person_id FROM person_cases")}
+        assert linked == {first_person, second_person}
+    finally:
+        db.close()
