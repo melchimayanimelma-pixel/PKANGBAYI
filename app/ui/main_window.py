@@ -28,12 +28,15 @@ class MainWindow(QMainWindow):
         db_access=open_database(self.database_path)
         try:
             from app.services.security import user_permissions
-            self.accounts_button.setVisible('users.manage' in user_permissions(db_access,self.current_user.get('id','')))
+            permissions=user_permissions(db_access,self.current_user.get('id',''))
+            self.accounts_button.setVisible('users.manage' in permissions)
+            self.import_button=QPushButton('⇧     Importer Excel / Access'); self.import_button.setObjectName('navButton'); self.import_button.setMinimumHeight(47); self.import_button.setVisible('person.register' in permissions); self.import_button.clicked.connect(self.open_data_import); side.addWidget(self.import_button)
+            settings=QPushButton('⚙     Paramètres'); settings.setObjectName('navButton'); settings.setEnabled(False); settings.setMinimumHeight(47); side.addWidget(settings)
         except Exception:
             self.accounts_button.setVisible(False)
         finally:
             db_access.close()
-        settings=QPushButton('⚙     Paramètres'); settings.setObjectName('navButton'); settings.setEnabled(False); settings.setMinimumHeight(47); side.addWidget(settings); side.addStretch()
+        side.addStretch()
         offline=QFrame(); offline.setObjectName('offlineCard'); ol=QVBoxLayout(offline); ol.setContentsMargins(14,13,14,13); row=QHBoxLayout(); dot=QLabel('●'); dot.setObjectName('onlineDot'); txt=QLabel('FONCTIONNEMENT HORS LIGNE'); txt.setObjectName('offlineTitle'); row.addWidget(dot); row.addWidget(txt); row.addStretch(); ol.addLayout(row); hint=QLabel('Les informations restent stockées sur cet ordinateur.'); hint.setObjectName('offlineHint'); hint.setWordWrap(True); ol.addWidget(hint); side.addWidget(offline)
         content=QWidget(); content.setObjectName('content'); body=QVBoxLayout(content); body.setContentsMargins(30,24,30,20); body.setSpacing(15)
         top=QHBoxLayout(); left=QVBoxLayout(); crumb=QLabel('PKANGBAYI   /   ESPACE DE TRAVAIL'); crumb.setObjectName('eyebrow'); title=QLabel('Tableau de bord'); title.setObjectName('pageTitle'); desc=QLabel('Situation générale de l’établissement pénitentiaire.'); desc.setObjectName('pageSubtitle'); left.addWidget(crumb); left.addWidget(title); left.addWidget(desc); top.addLayout(left); top.addStretch()
@@ -89,3 +92,8 @@ class MainWindow(QMainWindow):
     def open_account_management(self):
         from app.ui.account_management import AccountManagementDialog
         AccountManagementDialog(self.database_path,self.current_user,self).exec_()
+    def open_data_import(self):
+        from app.ui.data_import_dialog import DataImportDialog
+        dialog=DataImportDialog(self.database_path,self.current_user,self)
+        if dialog.exec_():
+            self.refresh_dashboard()
