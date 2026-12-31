@@ -133,3 +133,39 @@ def test_migration_grants_medical_permissions_to_existing_principal(tmp_path):
         assert {"document.medical.register", "document.medical.view", "document.medical.verify"} <= grants
     finally:
         migrated.close()
+
+
+
+def test_explicit_medical_confidentiality_protects_generic_category(tmp_path):
+    db, principal, clerk, storage = setup(tmp_path)
+    try:
+        document_id = storage.store(
+            db, actor_id=principal, person_id="person-medical-test",
+            category="Autre pièce", medical_confidential=True,
+            original_filename="piece-confidentielle.pdf",
+            content=b"donnees de sante fictives", mime_type="application/pdf",
+            received_at="2026-12-31", document_date=None, reason="Test fictif",
+            now="2026-12-31T08:10:00Z",
+        )
+        with pytest.raises(AuthorizationError, match="document.medical.view"):
+            storage.open(db, actor_id=clerk, document_id=document_id)
+
+        from app.services.title_workflow import verify_document
+        verify_permission = db.execute(
+            "SELECT id FROM permissions WHERE permission_code='document.verify'"
+        ).fetchone()["id"]
+        clerk_role = db.execute(
+            "SELECT role_id FROM user_roles WHERE user_id=?", (clerk,)
+        ).fetchone()[0]
+        db.execute(
+            "INSERT OR IGNORE INTO role_permissions(role_id,permission_id) VALUES(?,?)",
+            (clerk_role, verify_permission),
+        )
+        with pytest.raises(AuthorizationError, match="document.medical.verify"):
+            verify_document(
+                db, document_id=document_id, actor_id=clerk, decision="verified",
+                reason="Contrôle fictif", now="2026-12-31T08:20:00Z",
+            )
+        assert storage.open(db, actor_id=principal, document_id=document_id)[2] == b"donnees de sante fictives"
+    finally:
+        db.close()
