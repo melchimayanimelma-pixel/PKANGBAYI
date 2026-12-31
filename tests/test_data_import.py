@@ -174,6 +174,7 @@ def test_import_judicial_case_links_only_by_exact_file_reference_and_keeps_sourc
                     "Qualité": "Prévenu",
                     "Date de rattachement": "02/03/2020",
                     "Infraction telle que transcrite": "Description source non interprétée",
+                    "Note d'archive non mappée": "Mention manuscrite à vérifier",
                 },
                 {
                     "N° dossier judiciaire": "TGI/2020/42",
@@ -213,6 +214,7 @@ def test_import_judicial_case_links_only_by_exact_file_reference_and_keeps_sourc
         details = json.loads(batch_row["details"])
         assert details["matched_person_id"] == person_id
         assert details["source_values"]["offence_description_as_received"] == "Description source non interprétée"
+        assert details["raw_source_row"]["Note d'archive non mappée"] == "Mention manuscrite à vérifier"
         assert db.execute("SELECT COUNT(*) FROM detention_titles").fetchone()[0] == 0
         assert db.execute("SELECT COUNT(*) FROM judicial_decisions").fetchone()[0] == 0
         assert db.execute("SELECT COUNT(*) FROM committal_records").fetchone()[0] == 0
