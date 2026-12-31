@@ -31,6 +31,7 @@ class MainWindow(QMainWindow):
             permissions=user_permissions(db_access,self.current_user.get('id',''))
             self.accounts_button.setVisible('users.manage' in permissions)
             self.import_button=QPushButton('⇧     Importer Excel / Access'); self.import_button.setObjectName('navButton'); self.import_button.setMinimumHeight(47); self.import_button.setVisible('person.register' in permissions); self.import_button.clicked.connect(self.open_data_import); side.addWidget(self.import_button)
+            self.import_history_button=QPushButton('▤     Historique importations'); self.import_history_button.setObjectName('navButton'); self.import_history_button.setMinimumHeight(47); self.import_history_button.setVisible('person.register' in permissions); self.import_history_button.clicked.connect(self.open_import_history); side.addWidget(self.import_history_button)
             self.backup_button=QPushButton('▣     Sauvegardes USB'); self.backup_button.setObjectName('navButton'); self.backup_button.setMinimumHeight(47); self.backup_button.setVisible('settings.manage' in permissions); self.backup_button.clicked.connect(self.open_backup_restore); side.addWidget(self.backup_button)
             self.settings_button=QPushButton('⚙     Paramètres'); self.settings_button.setObjectName('navButton'); self.settings_button.setMinimumHeight(47); self.settings_button.setVisible('settings.manage' in permissions); self.settings_button.clicked.connect(self.open_settings); side.addWidget(self.settings_button)
         except Exception:
@@ -98,6 +99,9 @@ class MainWindow(QMainWindow):
         dialog=DataImportDialog(self.database_path,self.current_user,self)
         if dialog.exec_():
             self.refresh_dashboard()
+    def open_import_history(self):
+        from app.ui.operational_views import open_import_history
+        open_import_history(self.database_path,self,self.current_user)
     def open_backup_restore(self):
         from app.ui.backup_restore_dialog import BackupRestoreDialog
         dialog=BackupRestoreDialog(self.database_path,self)

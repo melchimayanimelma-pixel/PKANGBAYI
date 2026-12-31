@@ -227,3 +227,31 @@ def open_documents(database_path: str, parent=None, current_user=None):
     dialog.table.setColumnHidden(6, True)
     dialog.table.setColumnHidden(7, True)
     dialog.exec_()
+
+
+
+def open_import_history(database_path: str, parent=None, current_user=None):
+    from app.services.security import require_permissions
+    actor_id = (current_user or {}).get("id", "")
+    db = open_database(database_path)
+    try:
+        require_permissions(db, actor_id, {"person.register"})
+        rows = db.execute(
+            """SELECT b.started_at, b.source_name, b.source_type, u.display_name,
+                      b.rows_examined, b.rows_imported, b.rows_duplicated,
+                      b.status, b.reason, b.id
+               FROM import_batches b JOIN user_accounts u ON u.id=b.actor_id
+               ORDER BY b.started_at DESC"""
+        ).fetchall()
+        data = [tuple(row) for row in rows]
+    finally:
+        db.close()
+    dialog = DataListDialog(
+        database_path, "Historique des importations",
+        "Historique des migrations Excel, CSV et Access. Les rapports sont conservés pour la traçabilité.",
+        ["Date", "Fichier source", "Format", "Utilisateur", "Lignes examinées",
+         "Importées", "Doublons", "Résultat", "Motif", "ID opération"],
+        data, parent
+    )
+    dialog.table.setColumnHidden(9, True)
+    dialog.exec_()
