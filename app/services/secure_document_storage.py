@@ -116,8 +116,8 @@ class SecureDocumentStorage:
     def store(self, connection: sqlite3.Connection, *, actor_id: str,
               person_id: str, category: str, original_filename: str,
               content: bytes, mime_type: str | None, received_at: str,
-              document_date: str | None, reason: str, now: str) -> str:
-        require_document_category_permission(connection, actor_id, category, "register")
+              document_date: str | None, reason: str, now: str, medical_confidential: bool = False) -> str:
+        require_document_category_permission(connection, actor_id, category, "register", medical_confidential)
         if not isinstance(content, bytes) or not content:
             raise DocumentStorageError("Le fichier est vide ou illisible.")
         if len(content) > _MAX_DOCUMENT_BYTES:
@@ -152,7 +152,8 @@ class SecureDocumentStorage:
                     original_filename=original_filename, stored_relative_path=relative.as_posix(),
                     mime_type=mime_type, size_bytes=len(content),
                     sha256=hashlib.sha256(content).hexdigest(), received_at=received_at,
-                    document_date=document_date, reason=reason, now=now
+                    document_date=document_date, reason=reason, now=now,
+                    medical_confidential=medical_confidential
                 )
             except Exception:
                 target.unlink(missing_ok=True)
@@ -164,12 +165,12 @@ class SecureDocumentStorage:
     def open(self, connection: sqlite3.Connection, *, actor_id: str,
              document_id: str) -> tuple[str, str, bytes]:
         row = connection.execute(
-            """SELECT original_filename, stored_relative_path, size_bytes, sha256, mime_type, document_category
+            """SELECT original_filename, stored_relative_path, size_bytes, sha256, mime_type, document_category, medical_confidential
                FROM documents WHERE id=?""", (document_id,)
         ).fetchone()
         if row is None:
             raise DocumentStorageError("Document introuvable.")
-        require_document_category_permission(connection, actor_id, row["document_category"], "view")
+        require_document_category_permission(connection, actor_id, row["document_category"], "view", bool(row["medical_confidential"]))
         relative = PurePosixPath(row["stored_relative_path"])
         if relative.is_absolute() or ".." in relative.parts or len(relative.parts) != 2 or relative.parts[0] != "documents":
             raise DocumentStorageError("Chemin de document invalide.")
