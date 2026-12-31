@@ -5,7 +5,7 @@ import pytest
 from app.database import initialize_database, open_database
 from app.database.connection import new_id
 from app.services.data_import import (
-    DataImportError, import_person_rows, suggest_mapping, validate_person_rows,
+    DataImportError, import_judicial_case_rows, import_person_rows, suggest_mapping, validate_judicial_case_rows, validate_person_rows,
 )
 
 
@@ -26,6 +26,11 @@ def _database(tmp_path):
     db.execute("INSERT INTO user_roles(user_id,role_id) VALUES(?,?)", (user_id, role_id))
     db.execute("INSERT INTO role_permissions(role_id,permission_id) VALUES(?,?)",
                (role_id, permission_id))
+    judicial_permission_id = new_id()
+    db.execute("INSERT INTO permissions(id,permission_code,description) VALUES(?,?,?)",
+               (judicial_permission_id, "judicial_case.import", "Import affaires judiciaires fictives"))
+    db.execute("INSERT INTO role_permissions(role_id,permission_id) VALUES(?,?)",
+               (role_id, judicial_permission_id))
     return db, facility_id, user_id
 
 
@@ -117,3 +122,127 @@ def test_validate_rows_normalizes_aliases_and_origin_commune():
     )
     assert rows[0]["aliases"] == "KASONGO"
     assert rows[0]["origin_commune"] == "Goma"
+
+
+
+def _judicial_case_fixture(db, facility_id, user_id):
+    person_id, file_id = new_id(), new_id()
+    db.execute(
+        "INSERT INTO persons(id,family_name,given_names,created_at,created_by) VALUES(?,?,?,?,?)",
+        (person_id, "KASEREKA", "Jean", "2026-01-01", user_id),
+    )
+    db.execute(
+        """INSERT INTO penal_files(id,person_id,facility_id,local_file_reference,opened_at,created_by)
+           VALUES(?,?,?,?,?,?)""",
+        (file_id, person_id, facility_id, "REG-2020-0042", "2020-03-02", user_id),
+    )
+    return person_id, file_id
+
+
+def test_validate_judicial_case_rows_requires_exact_link_fields_and_normalizes_dates():
+    rows = validate_judicial_case_rows(
+        [{
+            "N° dossier judiciaire": " TGI/2020/42 ",
+            "Juridiction": "Tribunal de grande instance",
+            "N° écrou": "REG-2020-0042",
+            "Qualité": "Prévenu",
+            "Date de rattachement": "02/03/2020",
+        }],
+        {
+            "case_number": "N° dossier judiciaire",
+            "jurisdiction_name": "Juridiction",
+            "local_file_reference": "N° écrou",
+            "procedural_role": "Qualité",
+            "valid_from": "Date de rattachement",
+        },
+    )
+    assert rows[0]["case_number"] == "TGI/2020/42"
+    assert rows[0]["valid_from"] == "2020-03-02"
+    assert not rows[0]["_errors"]
+
+
+def test_import_judicial_case_links_only_by_exact_file_reference_and_keeps_source(tmp_path):
+    db, facility_id, user_id = _database(tmp_path)
+    try:
+        person_id, _file_id = _judicial_case_fixture(db, facility_id, user_id)
+        rows = validate_judicial_case_rows(
+            [
+                {
+                    "N° dossier judiciaire": "TGI/2020/42",
+                    "Juridiction": "Tribunal de grande instance",
+                    "N° écrou": "REG-2020-0042",
+                    "Qualité": "Prévenu",
+                    "Date de rattachement": "02/03/2020",
+                    "Infraction telle que transcrite": "Description source non interprétée",
+                },
+                {
+                    "N° dossier judiciaire": "TGI/2020/42",
+                    "Juridiction": "Tribunal de grande instance",
+                    "N° écrou": "REG-2020-0042",
+                    "Qualité": "Prévenu",
+                    "Date de rattachement": "02/03/2020",
+                },
+            ],
+            {
+                "case_number": "N° dossier judiciaire",
+                "jurisdiction_name": "Juridiction",
+                "local_file_reference": "N° écrou",
+                "procedural_role": "Qualité",
+                "valid_from": "Date de rattachement",
+                "offence_description_as_received": "Infraction telle que transcrite",
+            },
+        )
+        result = import_judicial_case_rows(
+            db, facility_id=facility_id, actor_id=user_id,
+            reason="Migration d'archives fictives", source_name="archives.xlsx", rows=rows,
+        )
+        assert result["examined"] == 2
+        assert result["imported"] == 1
+        assert result["duplicates"] == 1
+        assert db.execute("SELECT COUNT(*) FROM judicial_cases").fetchone()[0] == 1
+        link = db.execute("SELECT person_id, procedural_role FROM person_cases").fetchone()
+        assert link["person_id"] == person_id
+        assert link["procedural_role"] == "Prévenu"
+        batch_row = db.execute(
+            "SELECT details FROM import_batch_rows WHERE batch_id=? AND outcome='imported'",
+            (result["batch_id"],),
+        ).fetchone()
+        import json
+        details = json.loads(batch_row["details"])
+        assert details["matched_person_id"] == person_id
+        assert details["source_values"]["offence_description_as_received"] == "Description source non interprétée"
+        assert db.execute("SELECT COUNT(*) FROM detention_titles").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM judicial_decisions").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM committal_records").fetchone()[0] == 0
+    finally:
+        db.close()
+
+
+def test_import_judicial_case_rolls_back_when_file_reference_is_unknown(tmp_path):
+    db, facility_id, user_id = _database(tmp_path)
+    try:
+        rows = validate_judicial_case_rows(
+            [{
+                "N° dossier judiciaire": "TGI/2020/43",
+                "Juridiction": "Tribunal de grande instance",
+                "N° écrou": "REFERENCE-ABSENTE",
+                "Qualité": "Prévenu",
+                "Date de rattachement": "02/03/2020",
+            }],
+            {
+                "case_number": "N° dossier judiciaire",
+                "jurisdiction_name": "Juridiction",
+                "local_file_reference": "N° écrou",
+                "procedural_role": "Qualité",
+                "valid_from": "Date de rattachement",
+            },
+        )
+        with pytest.raises(DataImportError, match="référence de dossier inconnue"):
+            import_judicial_case_rows(
+                db, facility_id=facility_id, actor_id=user_id,
+                reason="Test fictif", source_name="archives.xlsx", rows=rows,
+            )
+        assert db.execute("SELECT COUNT(*) FROM import_batches").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM judicial_cases").fetchone()[0] == 0
+    finally:
+        db.close()
