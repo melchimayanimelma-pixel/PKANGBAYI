@@ -79,3 +79,26 @@ def test_import_requires_permission_and_valid_rows(tmp_path):
                                rows=[{"family_name": "", "_source_row": 2, "_errors": ["Nom manquant"]}])
     finally:
         db.close()
+
+
+def test_import_preserves_aliases_and_origin_commune(tmp_path):
+    db, facility_id, user_id = _database(tmp_path)
+    try:
+        rows = validate_person_rows(
+            [{"Nom": "MUKENDI", "Alias": "KASONGO", "Commune d'origine": "Goma",
+              "Ouverture": "02/01/2026"}],
+            {"family_name": "Nom", "aliases": "Alias",
+             "origin_commune": "Commune d'origine", "opened_at": "Ouverture"},
+        )
+        result = import_person_rows(
+            db, facility_id=facility_id, actor_id=user_id,
+            reason="Migration historique fictive", source_name="test.xlsx", rows=rows
+        )
+        person = db.execute(
+            "SELECT aliases, origin_commune FROM persons WHERE id=?",
+            (result["imported_person_ids"][0],)
+        ).fetchone()
+        assert person["aliases"] == "KASONGO"
+        assert person["origin_commune"] == "Goma"
+    finally:
+        db.close()

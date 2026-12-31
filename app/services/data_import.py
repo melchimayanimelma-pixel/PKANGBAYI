@@ -337,15 +337,17 @@ def import_person_rows(connection: sqlite3.Connection, *, facility_id: str,
             file_ref = record.get("file_reference") or f"IMPORT-{batch_id[:8]}-{record['_source_row']}"
             connection.execute(
                 """INSERT INTO persons
-                   (id, family_name, given_names, other_names, date_of_birth,
+                   (id, family_name, given_names, other_names, aliases, date_of_birth,
                     date_of_birth_precision, place_of_birth, sex_as_recorded,
-                    nationality, occupation, usual_residence, created_at, created_by)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (person_id, family, given, record.get("other_names") or None, dob,
+                    nationality, occupation, usual_residence, origin_commune,
+                    created_at, created_by)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (person_id, family, given, record.get("other_names") or None,
+                 record.get("aliases") or None, dob,
                  "exact" if dob else "unknown", record.get("place_of_birth") or None,
                  record.get("sex_as_recorded") or None, record.get("nationality") or None,
                  record.get("occupation") or None, record.get("usual_residence") or None,
-                 now, actor_id)
+                 record.get("origin_commune") or None, now, actor_id)
             )
             connection.execute(
                 """INSERT INTO penal_files
