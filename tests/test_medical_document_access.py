@@ -78,8 +78,17 @@ def test_greffier_cannot_verify_medical_document(tmp_path):
                                     original_filename="examen.pdf", content=b"examen fictif", mime_type="application/pdf",
                                     received_at="2026-12-31", document_date=None, reason="Test fictif",
                                     now="2026-12-31T08:10:00Z")
+        from app.database.connection import new_id
         from app.services.title_workflow import verify_document
-        with pytest.raises(AuthorizationError):
+        verify_permission = new_id()
+        db.execute(
+            "INSERT INTO permissions(id,permission_code,description) VALUES(?,?,?)",
+            (verify_permission, "document.verify", "Permission de vérification générale de test"),
+        )
+        clerk_role = db.execute("SELECT role_id FROM user_roles WHERE user_id=?", (clerk,)).fetchone()[0]
+        db.execute("INSERT INTO role_permissions(role_id,permission_id) VALUES(?,?)",
+                   (clerk_role, verify_permission))
+        with pytest.raises(AuthorizationError, match="document.medical.verify"):
             verify_document(db, document_id=document_id, actor_id=clerk, decision="verified",
                             reason="Test", now="2026-12-31T08:20:00Z")
     finally:
