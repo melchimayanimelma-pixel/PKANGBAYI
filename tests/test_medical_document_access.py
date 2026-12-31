@@ -123,6 +123,12 @@ def test_migration_grants_medical_permissions_to_existing_principal(tmp_path):
         db.execute("INSERT INTO roles(id,role_code,role_name) VALUES(?,?,?)",
                    ("legacy-role", "greffier_principal", "Greffier principal"))
         db.execute("INSERT INTO user_roles(user_id,role_id) VALUES(?,?)", ("legacy-admin", "legacy-role"))
+        db.execute("INSERT INTO user_accounts(id,username,password_hash,display_name,created_at) VALUES(?,?,?,?,?)",
+                   ("legacy-clerk", "legacy-clerk", "test-hash", "Greffier", "2026-01-01"))
+        db.execute("INSERT INTO roles(id,role_code,role_name) VALUES(?,?,?)",
+                   ("legacy-clerk-role", "greffier", "Greffier"))
+        db.execute("INSERT INTO user_roles(user_id,role_id) VALUES(?,?)",
+                   ("legacy-clerk", "legacy-clerk-role"))
         db.commit()
     finally:
         db.close()
@@ -131,6 +137,10 @@ def test_migration_grants_medical_permissions_to_existing_principal(tmp_path):
     try:
         grants = user_permissions(migrated, "legacy-admin")
         assert {"document.medical.register", "document.medical.view", "document.medical.verify"} <= grants
+        assert "judicial_case.import" in grants
+        clerk_grants = user_permissions(migrated, "legacy-clerk")
+        assert "judicial_case.import" in clerk_grants
+        assert not any(code.startswith("document.medical.") for code in clerk_grants)
     finally:
         migrated.close()
 
