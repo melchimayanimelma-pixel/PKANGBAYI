@@ -21,7 +21,7 @@ class FacilityDialog(QDialog):
 
 class PersonRegistrationDialog(QDialog):
     def __init__(self,path,parent=None):
-        super().__init__(parent); self.path=path; self.setWindowTitle('Nouveau dossier individuel'); self.resize(760,800); self.setMinimumSize(560,420); self.setSizeGripEnabled(True)
+        super().__init__(parent); self.path=path; self.current_user=getattr(parent,'current_user',None); self.setWindowTitle('Nouveau dossier individuel'); self.resize(760,800); self.setMinimumSize(560,420); self.setSizeGripEnabled(True)
         root=QVBoxLayout(self); heading=QLabel('Créer un dossier individuel'); heading.setStyleSheet('font-size:30px;font-weight:800;color:#173b66;'); root.addWidget(heading)
         warning=QLabel('Cette opération crée une fiche d’identité et un dossier pénal. Elle ne vaut PAS admission au registre d’écrou : un titre légal vérifié reste nécessaire.'); warning.setWordWrap(True); warning.setStyleSheet('font-size:17px;color:#8a5414;background:#fff4df;padding:12px;border-radius:8px;'); root.addWidget(warning)
         form=QFormLayout(); form.setSpacing(9)
@@ -53,7 +53,7 @@ class PersonRegistrationDialog(QDialog):
         precision=self.birth_mode.currentData(); birth=self.birth.date().toString('yyyy-MM-dd') if precision=='exact' else None; sex=self.sex.currentText() if self.sex.currentIndex() else ''
         db=open_database(self.path)
         try:
-            register_person_and_file(db,facility_id=self.facility.currentData(),family_name=self.family.text(),given_names=self.given.text(),other_names=self.other.text(),aliases=self.alias.text(),date_of_birth=birth,date_of_birth_precision=precision,place_of_birth=self.birthplace.text(),sex_as_recorded=sex,nationality=self.nationality.text(),occupation=self.occupation.text(),usual_residence=self.residence.text(),origin_commune=self.origin.text(),file_reference=self.file_ref.text(),opened_at=self.opened.date().toString('yyyy-MM-dd'),reason=self.reason.text())
+            register_person_and_file(db,facility_id=self.facility.currentData(),family_name=self.family.text(),given_names=self.given.text(),other_names=self.other.text(),aliases=self.alias.text(),date_of_birth=birth,date_of_birth_precision=precision,place_of_birth=self.birthplace.text(),sex_as_recorded=sex,nationality=self.nationality.text(),occupation=self.occupation.text(),usual_residence=self.residence.text(),origin_commune=self.origin.text(),file_reference=self.file_ref.text(),opened_at=self.opened.date().toString('yyyy-MM-dd'),reason=self.reason.text(),actor_id=(self.current_user or {}).get('id'))
         except Exception as exc: QMessageBox.critical(self,'Enregistrement impossible',str(exc)); return
         finally: db.close()
         QMessageBox.information(self,'Dossier créé','La fiche et le dossier pénal sont enregistrés. La personne n’est pas encore inscrite au registre d’écrou.'); self.accept()
