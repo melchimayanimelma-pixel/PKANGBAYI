@@ -1,63 +1,84 @@
 # Audit de finalisation — PKANGBAYI
 
-Date de l'audit : 31 décembre 2026
-Branche examinée : `develop`
-HEAD examiné : `8aeaec2a8847bc1926aaea1d1d0c8c61eea80bf3`
+Mise à jour : 31 décembre 2026
+Branche : `develop`
+HEAD observé lors de la mise à jour : `e219fc95c49f45d872f37aabbadc4ed6284bbaf6`
 
-Ce document consigne uniquement les éléments vérifiés dans le dépôt et les exécutions GitHub Actions. Il ne constitue pas une certification juridique ou de sécurité.
+Ce rapport distingue le code présent des fonctions effectivement testées. Il ne constitue pas une certification juridique ou de sécurité.
 
-## 1. État technique observé
+## 1. Socle et fonctions présentes
 
-Le dépôt contient une application Python/PySide2 avec SQLite, des migrations SQL, des services métier, des interfaces Qt, des tests Pytest et deux workflows Windows.
+- Application Windows Python/PySide2 avec SQLite, migrations numérotées, tests Pytest et workflows Windows.
+- Authentification Argon2, comptes limités aux rôles greffier et greffier principal.
+- Tableau de bord, répertoire des personnes, création de dossier individuel et registre d'écrou.
+- Flux métier d'admission contrôlé : titre confirmé, document source vérifié, autorité d'admission consignée, transaction et audit.
+- Services de documents chiffrés AES-GCM avec clé protégée par DPAPI.
+- Écrans de gestion des titres, vérification des documents, dossiers pénaux, index documentaire et paramètres d'établissement.
+- Échéances/alertes et journal de traçabilité.
 
-Modules/services présents :
-- authentification et gestion des comptes ;
-- inscription des personnes et création du dossier pénal initial ;
-- admission et numérotation du registre d'écrou ;
-- enregistrement et vérification humaine des documents et titres de détention ;
-- stockage documentaire chiffré AES-GCM avec clé protégée par Windows DPAPI ;
-- tableau de bord, répertoire des personnes, registre d'écrou, alertes et journal de traçabilité.
+## 2. Importation Excel / CSV / Access — état réel
 
-## 2. Lacunes visibles confirmées
+Présent dans le code :
+- assistant de sélection et prévisualisation ;
+- lecture .xlsx avec openpyxl, .xls avec xlrd, CSV avec csv ;
+- lecture Access .mdb/.accdb en mode lecture seule via pyodbc ;
+- sélection de feuille/table, suggestions de correspondance, validation de champs ;
+- import transactionnel des personnes et de leurs dossiers individuels ;
+- détection des doublons exacts (nom, prénoms, date de naissance) ;
+- numéros de dossier import générés si la référence source manque ;
+- journal des lots et écran d'historique.
 
-- La navigation de l'interface désactive les entrées « Dossiers pénaux », « Titres de détention », « Documents » et « Paramètres » ; seuls certains écrans sont accessibles.
-- Le tableau de bord expose quatre indicateurs et six événements récents, mais cela ne prouve pas que tous les processus métier sont disponibles.
-- Le flux de titres et de vérification documentaire existe côté service, mais aucun module UI autonome complet correspondant n'est visible dans l'arborescence actuelle.
-- Aucun paquet ou répertoire de service d'importation Excel/CSV/Access n'apparaît dans l'arborescence examinée.
-- Aucun module dédié à la sauvegarde/restauration n'apparaît dans l'arborescence examinée.
-- Les rapports, impressions réglementaires, correspondances, transferts et archives ne sont pas représentés par des modules opérationnels complets dans l'arborescence actuelle.
-- Le service de stockage documentaire utilise DPAPI pour protéger la clé locale. La récupération de clé sur un autre profil Windows ou un autre ordinateur n'est pas démontrée ; la restauration inter-profil reste donc un risque bloquant à traiter.
-- Le README et certains documents de continuité contiennent des états anciens ou contradictoires avec le code et les builds actuels. Ils doivent être harmonisés.
+Limites non résolues :
+- le pilote Microsoft Access ODBC/ACE doit être installé sur le poste et être de la même architecture que l'application ; il n'est pas livré par PKANGBAYI ;
+- l'importation des affaires judiciaires, décisions, titres, documents source et anciennes inscriptions au registre n'est pas encore implémentée ;
+- les fichiers source contenant des erreurs doivent être corrigés avant confirmation ; l'import n'accepte pas encore un lot partiellement valide avec un rapport ligne par ligne complet ;
+- les tests CI valident les règles d'import et la base, mais pas encore une vraie base Access/Excel métier fournie par un établissement.
 
-## 3. Vérifications GitHub Actions
+L'import d'une personne ne vaut jamais validation de sa situation judiciaire ou admission légale. Aucun titre, statut confirmé ou numéro d'écrou n'est créé automatiquement.
 
-Commit testé : `8aeaec2a8847bc1926aaea1d1d0c8c61eea80bf3`.
+## 3. Sauvegarde / restauration — état réel
 
-- CI Windows : run `52915745951`, conclusion `success`.
-- Build Windows : run `52915745980`, conclusion `success`.
-- Pytest dans le journal CI : `29 passed in 10.49s`.
-- PyInstaller Windows avec PySide2 : étape réussie.
-- Installateur Inno Setup : étape réussie.
-- Test automatisé de l'installation et du chargement Qt : `OK Qt 5.15.2 QApplication QWidget`.
-- Release publiée : `pkangbayi-build-0.1.1-87`, avec `PKANGBAYI-Setup-0.1.1.exe`.
+Présent dans le code :
+- snapshot SQLite cohérent via l'API backup ;
+- sauvegarde des fichiers chiffrés du coffre et de la clé de données ;
+- chiffrement du paquet avec AES-256-GCM et clé dérivée Argon2id ;
+- manifeste SHA-256, validation du contenu et contrôle SQLite ;
+- re-protection DPAPI de la clé documentaire pour le compte Windows courant ;
+- restauration avec staging et tentative de retour à l'état précédent en cas d'échec ;
+- interface USB avec création d'une copie de sécurité avant restauration.
 
-Ces tests valident le socle automatisé et le démarrage Qt dans le runner. Ils ne valident pas toutes les fonctionnalités métier, la restauration des données, l'importation Excel/Access ni le fonctionnement sur chaque poste Windows 10 1607.
+Limites non résolues :
+- les tests automatisés injectent un fournisseur/protecteur de clé ; ils ne démontrent pas encore la restauration réelle DPAPI sous un second compte Windows ou après réinstallation ;
+- un test physique sur clé USB, coupure/interruption, volume volumineux et récupération sur un autre profil Windows reste à réaliser ;
+- l'application doit être fermée avant une restauration externe ; la procédure de restauration intégrée demande de fermer puis relancer PKANGBAYI après succès.
 
-## 4. Ordre de finalisation proposé
+Ne perds jamais le mot de passe de sauvegarde : il n'est pas récupérable par l'application.
 
-1. Corriger les états documentaires contradictoires et établir une matrice de couverture fonctionnelle.
-2. Compléter les écrans de dossiers pénaux, titres, documents, paramètres et navigation.
-3. Concevoir une sauvegarde/restauration complète avec une stratégie de récupération de clé portable, puis tester une restauration réelle dans un environnement isolé.
-4. Développer un assistant d'importation commun : Excel `.xlsx`, CSV, Access `.mdb` et `.accdb` en lecture seule ; aperçu, correspondance des colonnes, validation, doublons, transactions et rapport.
-5. Compléter les workflows de registre, échéances, audit, impressions et exports.
-6. Ajouter des tests d'intégration et des tests UI couvrant les flux de bout en bout.
-7. Construire et vérifier un nouvel installateur après les changements.
+## 4. Vérifications CI disponibles
 
-## 5. Règles de protection
+- Commit `88cdc1fa5a31ce485892572f1a1ee857d8f753da` : CI Windows réussie, 36 tests passés ; build/installateur Windows réussi et test Qt.
+- Commit `14bab1b198feb484484990c9f42470b5c79bc8cb` : CI Windows réussie, 37 tests passés.
+- Après ce commit, des modifications ont été apportées à la restauration WAL, au contrôle d'accès des titres, à l'historique des imports et à l'interface. Les workflows correspondants doivent encore être confirmés avant de publier un nouvel installateur.
+
+Le dernier installateur précédemment publié ne contient pas les nouvelles fonctions ajoutées depuis. Ne pas le présenter comme la version finale.
+
+## 5. Travaux encore nécessaires avant déclaration de finalisation
+
+1. Obtenir une validation complète des workflows sur le HEAD actuel et corriger chaque échec.
+2. Tester l'importation avec de vrais fichiers de test fictifs .xlsx, .xls, CSV, .mdb et .accdb, y compris la présence/absence du pilote ACE.
+3. Étendre l'importation aux affaires judiciaires, décisions et données historiques de registre, sans confirmer automatiquement les titres et sans fabriquer les documents source.
+4. Tester sauvegarde/restauration réelle Windows DPAPI sur un autre compte/profil et un autre ordinateur autorisé ; tester coupure, intégrité, volumes importants et retour arrière.
+5. Compléter l'ouverture/consultation des documents, politique d'archivage et suppression contrôlée conforme aux règles de conservation.
+6. Compléter les rapports, impressions réglementaires, correspondances, transferts et archives après validation juridique.
+7. Ajouter tests UI/flux de bout en bout et tests de permissions pour tous les écrans.
+8. Tester installation propre, mise à niveau, données préexistantes et fonctionnement réel sur Windows 10 version 1607.
+9. Publier une nouvelle release seulement après validation du build et des tests de restauration.
+
+## 6. Règles de protection
 
 - Ne jamais utiliser de véritables données de détenus dans les tests.
 - Ne jamais modifier les fichiers Excel ou Access sources.
-- Ne jamais écraser silencieusement les données locales lors d'un import.
-- Ne jamais déclencher automatiquement une libération ni une autre décision judiciaire/administrative.
-- Ne pas supprimer ou écraser une base de données ou une sauvegarde existante.
+- Ne jamais écraser silencieusement des données locales lors d'un import.
+- Ne jamais déclencher automatiquement une libération ou une autre décision judiciaire/administrative.
+- Ne jamais supprimer une base ou sauvegarde existante sans procédure vérifiée.
 - Toute fonction non testée doit rester explicitement marquée comme non vérifiée.

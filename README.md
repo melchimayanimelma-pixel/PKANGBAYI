@@ -2,42 +2,43 @@
 
 **Logiciel de gestion pénitentiaire — République démocratique du Congo**
 
-PKANGBAYI est une application de bureau Windows destinée à soutenir les fonctions du greffe pénitentiaire, dans le respect de la répartition légale des compétences.
+PKANGBAYI est une application de bureau Windows hors ligne destinée au travail du greffe pénitentiaire.
 
 ## Principes non négociables
 
 - Fonctionnement local 100 % hors ligne.
 - Comptes limités au greffier principal et au greffier.
-- Données locales persistantes et traçabilité des opérations sensibles.
+- Base de données locale persistante et journalisation des opérations sensibles.
 - Documents stockés sous forme chiffrée.
-- Sauvegardes USB chiffrées et restauration complète à valider.
-- Importation de données historiques depuis Excel/CSV et Microsoft Access, sans modification des fichiers sources.
+- Sauvegardes complètes chiffrées et restauration avec ré-enveloppement de la clé documentaire pour le profil Windows courant.
+- Importation historique depuis Excel (.xlsx/.xls), CSV et Access (.mdb/.accdb) en lecture seule.
 - Aucune décision judiciaire ou administrative automatisée.
 - Données fictives uniquement dans les tests.
 
-## État du projet
+## État de la finalisation
 
-Le socle applicatif Windows, l'authentification, le registre d'écrou initial, les services de personnes, de documents et de titres, ainsi que plusieurs écrans de consultation sont présents.
+Le dépôt contient maintenant :
+- tableau de bord, répertoire des personnes et dossiers individuels ;
+- registre d'écrou avec flux d'admission soumis à un titre confirmé et à un document vérifié ;
+- écrans de consultation des dossiers pénaux, titres et documents ;
+- contrôle humain des pièces et des titres, avec séparation des tâches ;
+- paramètres d'identité de l'établissement ;
+- assistant d'importation avec aperçu, correspondance des colonnes, contrôle des doublons et historique ;
+- service de sauvegarde/restauration chiffrée de la base et du coffre documentaire.
 
-La compilation Windows et les tests automatisés du commit de référence `8aeaec2a8847bc1926aaea1d1d0c8c61eea80bf3` ont réussi le 31 décembre 2026 : 29 tests passent ; l'installateur a été créé et son démarrage Qt testé dans GitHub Actions.
+**La finalisation n'est pas encore déclarée terminée.** L'importation opérationnelle porte actuellement sur les personnes et les dossiers individuels ; l'importation complète des affaires, décisions, titres et anciennes inscriptions au registre reste à développer. L'import Access dépend du pilote Microsoft Access ODBC/ACE présent sur le poste. La restauration a des tests automatisés avec fournisseurs de clés simulés ; un test réel DPAPI sur un autre profil Windows reste obligatoire. Les workflows du dernier commit doivent encore être vérifiés.
 
-**PKANGBAYI reste en phase de finalisation fonctionnelle.** L'importation Excel/Access, la sauvegarde/restauration complète, plusieurs interfaces métier et les tests de bout en bout doivent encore être développés et vérifiés. Le succès de la compilation ne vaut pas validation de toutes les fonctions.
+## Rapport d'audit et continuité
 
-Consulter le [rapport d'audit de finalisation](docs/FINALISATION_AUDIT.md) pour l'état détaillé et l'ordre des travaux.
+- [Audit de finalisation](docs/FINALISATION_AUDIT.md)
+- [Prochaines étapes](docs/NEXT_STEPS.md)
+- [Cahier des charges](docs/PROJECT_SPEC.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Matrice juridique](docs/LEGAL_MATRIX.md)
 
-## Documentation du projet
+## Environnement technique
 
-1. [Continuité du projet](docs/CONTINUITY.md)
-2. [Cahier des charges](docs/PROJECT_SPEC.md)
-3. [Matrice juridique](docs/LEGAL_MATRIX.md)
-4. [Architecture](docs/ARCHITECTURE.md)
-5. [Journal de développement](docs/DEVELOPMENT_LOG.md)
-6. [Prochaines étapes](docs/NEXT_STEPS.md)
-7. [Audit de finalisation](docs/FINALISATION_AUDIT.md)
-
-## Environnement technique actuel
-
-Python 3.10, PySide2/Qt5, SQLite, SQLAlchemy, Argon2, Cryptography, Pytest, PyInstaller et Inno Setup. La cible de compatibilité annoncée est Windows 10 version 1607 ; elle doit être vérifiée sur des postes représentatifs.
+Python 3.10, PySide2/Qt5, SQLite, SQLAlchemy, Argon2, Cryptography, openpyxl, xlrd, pyodbc, Pytest, PyInstaller et Inno Setup. La cible annoncée est Windows 10 version 1607 ; une validation sur des postes représentatifs reste nécessaire.
 
 ## Confidentialité
 

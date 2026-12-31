@@ -1,57 +1,43 @@
 # Cahier des charges fonctionnel — PKANGBAYI
 
 ## 1. Finalité
-Outil professionnel d'appui à la gestion pénitentiaire en RDC, avec priorité au travail du greffier. Le périmètre exact est déterminé par les textes en vigueur et la répartition réelle des compétences dans l'établissement.
+Outil Windows hors ligne d'appui aux fonctions du greffe pénitentiaire en RDC, sans empiéter sur les compétences du directeur, des magistrats ou d'autres autorités.
 
 ## 2. Principes
-- Hors ligne par conception, données stockées localement.
+- Fonctionnement local 100 % hors ligne.
+- Comptes limités au greffier principal et au greffier.
 - Confidentialité, intégrité, traçabilité et disponibilité.
-- Comptes individuels, moindre privilège, séparation des fonctions.
 - Historique des modifications et journal des consultations sensibles.
-- Aucun acte automatique ayant pour effet de décider une détention, une libération, une peine ou une mesure.
-- Toute alerte est une aide au contrôle humain, jamais une décision.
-- Modèles de documents paramétrables et soumis à validation.
+- Aucun acte automatique décidant une détention, une libération, une peine ou une mesure.
+- Les alertes sont des aides au contrôle humain, jamais des décisions.
+- Données historiques importées considérées comme non vérifiées jusqu'au contrôle humain.
 
-## 3. Modules fonctionnels envisagés
-1. Tableau de bord : effectifs, prévenus/condamnés, mouvements, échéances, dossiers incomplets et alertes.
-2. Registre d'écrou : admissions, identité, numéro séquentiel, titre de détention, dates, pièces justificatives et édition des fiches.
-3. Dossier pénal individuel : situation judiciaire, pièces, décisions, mouvements, observations et historique.
-4. Suivi judiciaire : juridictions, dossiers, mandats, ordonnances, jugements, arrêts, recours et échéances.
-5. Calcul indicatif des peines : dates, durée, détention préventive imputable, concours/successions à valider, reliquat et justification de chaque correction.
-6. Transferts : autorisation, origine/destination, documents, départ, réception et historique des écrous.
-7. Libérations : contrôle des titres, vérification d'autres causes de détention, formalités, restitution des biens et preuve de sortie ; validation par l'autorité compétente.
-8. Mesures et aménagements : permissions, semi-liberté, placement extérieur, libération conditionnelle, grâce/pardon, uniquement selon base légale vérifiée.
-9. Registres réglementaires : catalogue des registres prévus par les textes ; attribution du service responsable à confirmer registre par registre.
-10. Correspondance : courrier entrant/sortant, expéditeur, destinataire, dates, objet, dossier, pièces et accusés de réception.
-11. Archives : clôture, conservation, recherche, consultation et historique.
-12. Rapports : statistiques journalières/mensuelles et états imprimables, avec contrôles d'accès.
-13. Gestion des utilisateurs et rôles : comptes, permissions, sessions et révocation.
-14. Sauvegarde/restauration : export complet chiffré vers USB, vérification d'intégrité et procédure de restauration.
-15. Import Access : lecture seule, prévisualisation, mapping, validation et journal d'import.
-16. Paramètres : établissement, identité visuelle, numérotation, imprimante, modèles, sauvegardes et références légales.
+## 3. Modules
+1. Tableau de bord : statistiques calculées depuis la base locale et activités récentes.
+2. Personnes détenues : identité, homonymes, références, recherche et historique.
+3. Dossier pénal individuel : affaires, décisions, titres, pièces et événements.
+4. Registre d'écrou : admissions contrôlées, numéro séquentiel non réutilisable, corrections tracées et impressions.
+5. Titres de détention : saisie, pièces justificatives, vérification humaine distincte et échéances.
+6. Documents : stockage chiffré, nom original, contrôle d'intégrité, consultation et export contrôlés.
+7. Alertes : échéances et dossiers à examiner, sans décision automatique.
+8. Journal de traçabilité append-only.
+9. Comptes du greffe : rôles greffier/greffier principal et permissions par action.
+10. Paramètres : identité de l'établissement et paramètres opérationnels.
+11. Sauvegarde/restauration : base et documents chiffrés vers USB, intégrité et restauration après réinstallation ou changement de profil Windows.
+12. Importation de données historiques depuis Excel (.xlsx/.xls), CSV et Microsoft Access (.mdb/.accdb) en lecture seule.
+13. Rapports et impressions réglementaires après validation des modèles officiels.
+14. Archives, correspondances et transferts uniquement dans le périmètre légal confirmé.
 
-## 4. Documents à prévoir
-Fiche individuelle, fiche d'écrou, extraits de registres, situation pénale, feuille de calcul indicatif, bordereau de transfert, accusé de réception, états de mouvements, courrier type, dossier de mesure, formalités de sortie, reçu de restitution des biens, rapports périodiques et bordereau d'archive. Chaque modèle doit être confronté aux formulaires officiels applicables.
+## 4. Importation de données
+L'assistant doit proposer sélection du fichier, feuille/table, aperçu, correspondance des colonnes, normalisation, validation, détection des doublons, confirmation explicite et rapport. Les fichiers sources restent inchangés. Les conflits ne sont jamais écrasés silencieusement. Les données importées ne valent pas vérification juridique. Les titres et admissions exigent leurs actes sources et le circuit de contrôle humain.
 
-## 5. Rôles candidats (à confirmer localement)
-Direction, direction adjointe, chef de greffe, greffier, agent de greffe, surveillance, service médical, économat/comptabilité, archives et administrateur technique. Les rôles ne donnent pas automatiquement accès à toutes les données : chaque permission est définie séparément.
+## 5. Sécurité
+- Authentification individuelle et Argon2.
+- Permissions vérifiées dans les services métier.
+- Documents chiffrés.
+- Sauvegardes Argon2id + AES-GCM, vérification SHA-256 et récupération contrôlée de la clé documentaire.
+- Aucune dépendance à un serveur ou une API distante.
+- Pas d'accès du greffe aux dossiers médicaux détaillés.
 
-## 6. Sécurité et protection
-- Authentification individuelle et hachage robuste des mots de passe.
-- Verrouillage après inactivité et limitation des tentatives.
-- Permissions par action : consulter, créer, modifier, valider, imprimer, exporter, administrer.
-- Journal d'audit append-only autant que possible ; corrections par opérations traçables, jamais par effacement silencieux.
-- Chiffrement des sauvegardes et contrôle d'intégrité.
-- Cloisonnement strict des dossiers médicaux.
-- Pas de synchronisation cloud ni d'accès distant dans la version initiale.
-- Politique de conservation et d'archivage à confirmer juridiquement.
-
-## 7. Hors périmètre initial
-- Décisions automatiques judiciaires ou administratives.
-- Remplacement des registres physiques sans base légale expresse.
-- Interconnexion réseau multi-établissements.
-- Transmission de données sur Internet.
-- Dossier médical détaillé accessible au greffe.
-
-## 8. Critères d'acceptation
-Chaque module doit disposer de tests, de contrôles de permissions, de données fictives, d'une documentation utilisateur et d'une procédure de sauvegarde/restauration si des données sont concernées. L'installateur ne sera annoncé comme prêt qu'après compilation Windows, tests automatisés, installation propre et test de restauration réussis.
+## 6. Critères d'acceptation
+Chaque module doit disposer de tests, de contrôles de permissions, de données fictives et d'une documentation. L'installateur n'est final que lorsque la compilation Windows, l'installation propre, les tests métier et la restauration réelle ont réussi.
