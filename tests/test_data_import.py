@@ -51,9 +51,9 @@ def test_import_people_is_atomic_and_skips_exact_duplicates(tmp_path):
     db, facility_id, user_id = _database(tmp_path)
     try:
         rows = validate_person_rows(
-            [{"Nom": "KABILA", "Prénom": "Jean", "Naissance": date(2000, 1, 2)},
-             {"Nom": "KABILA", "Prénom": "Jean", "Naissance": date(2000, 1, 2)}],
-            {"family_name": "Nom", "given_names": "Prénom", "date_of_birth": "Naissance"},
+            [{"Nom": "KABILA", "Prénom": "Jean", "Naissance": date(2000, 1, 2), "Ouverture": "01/01/2026"},
+             {"Nom": "KABILA", "Prénom": "Jean", "Naissance": date(2000, 1, 2), "Ouverture": "01/01/2026"}],
+            {"family_name": "Nom", "given_names": "Prénom", "date_of_birth": "Naissance", "opened_at": "Ouverture"},
         )
         result = import_person_rows(db, facility_id=facility_id, actor_id=user_id,
                                     reason="Migration historique fictive", source_name="test.xlsx",

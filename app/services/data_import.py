@@ -276,7 +276,7 @@ def validate_person_rows(rows: Iterable[dict[str, Any]], mapping: dict[str, str]
         record["other_names"] = str(record.get("other_names") or "").strip()
         record["file_reference"] = str(record.get("file_reference") or "").strip()
         if not record.get("opened_at"):
-            record["opened_at"] = date.today().isoformat()
+            errors.append("Date d'ouverture du dossier manquante")
         record["_source_row"] = index
         record["_errors"] = errors
         normalized.append(record)
