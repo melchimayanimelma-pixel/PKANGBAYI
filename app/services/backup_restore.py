@@ -235,6 +235,14 @@ def restore_backup(backup_path: str | Path, database_path: str | Path,
         old_db, old_vault = rollback / "database.sqlite3", rollback / "vault"
         moved_db = moved_vault = installed_db = installed_vault = False
         try:
+            if database.exists():
+                checkpoint = sqlite3.connect(str(database), timeout=15)
+                try:
+                    checkpoint_result = checkpoint.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+                    if checkpoint_result and checkpoint_result[0] != 0:
+                        raise BackupError("La base locale est encore utilisée. Fermez PKANGBAYI et réessayez.")
+                finally:
+                    checkpoint.close()
             for suffix in ("-wal", "-shm"):
                 Path(str(database) + suffix).unlink(missing_ok=True)
             if database.exists():

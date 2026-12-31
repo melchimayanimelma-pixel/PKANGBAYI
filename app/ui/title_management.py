@@ -196,6 +196,8 @@ class TitleManagementDialog(QDialog):
     def refresh(self):
         db = open_database(self.database_path)
         try:
+            from app.services.security import require_permissions
+            require_permissions(db, self.current_user["id"], {"detention_title.view"})
             rows = db.execute(
                 """SELECT t.id,p.family_name,p.given_names,t.title_type,t.title_reference,
                           t.issuing_authority,t.received_at,t.valid_until,t.title_status,t.created_by
