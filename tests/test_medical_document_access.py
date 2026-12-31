@@ -80,13 +80,11 @@ def test_greffier_cannot_verify_medical_document(tmp_path):
                                     now="2026-12-31T08:10:00Z")
         from app.database.connection import new_id
         from app.services.title_workflow import verify_document
-        verify_permission = new_id()
-        db.execute(
-            "INSERT INTO permissions(id,permission_code,description) VALUES(?,?,?)",
-            (verify_permission, "document.verify", "Permission de vérification générale de test"),
-        )
+        verify_permission = db.execute(
+            "SELECT id FROM permissions WHERE permission_code='document.verify'"
+        ).fetchone()["id"]
         clerk_role = db.execute("SELECT role_id FROM user_roles WHERE user_id=?", (clerk,)).fetchone()[0]
-        db.execute("INSERT INTO role_permissions(role_id,permission_id) VALUES(?,?)",
+        db.execute("INSERT OR IGNORE INTO role_permissions(role_id,permission_id) VALUES(?,?)",
                    (clerk_role, verify_permission))
         with pytest.raises(AuthorizationError, match="document.medical.verify"):
             verify_document(db, document_id=document_id, actor_id=clerk, decision="verified",

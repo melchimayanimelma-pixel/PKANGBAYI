@@ -1,3 +1,5 @@
+ALTER TABLE documents ADD COLUMN medical_confidential INTEGER NOT NULL DEFAULT 0 CHECK (medical_confidential IN (0, 1));
+
 -- Grant confidential medical-document permissions only to the greffier principal role.
 INSERT OR IGNORE INTO permissions (id, permission_code, description)
 VALUES
