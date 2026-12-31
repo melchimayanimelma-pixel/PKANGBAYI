@@ -139,6 +139,16 @@ def _judicial_case_fixture(db, facility_id, user_id):
     return person_id, file_id
 
 
+def test_suggest_mapping_understands_judicial_case_headers():
+    mapping = suggest_mapping(["N° dossier judiciaire", "Juridiction", "N° écrou",
+                               "Qualité procédurale", "Date de rattachement"])
+    assert mapping["case_number"] == "N° dossier judiciaire"
+    assert mapping["jurisdiction_name"] == "Juridiction"
+    assert mapping["local_file_reference"] == "N° écrou"
+    assert mapping["procedural_role"] == "Qualité procédurale"
+    assert mapping["valid_from"] == "Date de rattachement"
+
+
 def test_validate_judicial_case_rows_requires_exact_link_fields_and_normalizes_dates():
     rows = validate_judicial_case_rows(
         [{
