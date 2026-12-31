@@ -339,6 +339,7 @@ def validate_judicial_case_rows(
                       "offence_description_as_received"):
             record[field] = str(record.get(field) or "").strip()
         record["_source_row"] = index
+        record["_source_values"] = dict(source)
         record["_errors"] = errors
         normalized.append(record)
     return normalized
