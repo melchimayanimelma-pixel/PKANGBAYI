@@ -89,12 +89,23 @@ class PersonDocumentsDialog(QDialog):
         actions = QHBoxLayout()
         upload = QPushButton("＋ Ajouter une pièce")
         export = QPushButton("Exporter une copie")
+        verify = QPushButton("Vérifier la pièce sélectionnée")
         close = QPushButton("Fermer")
         upload.clicked.connect(self.upload_document)
         export.clicked.connect(self.export_document)
+        verify.clicked.connect(self.verify_document)
         close.clicked.connect(self.accept)
+        db = open_database(self.path)
+        try:
+            from app.services.security import user_permissions
+            verify.setVisible("document.verify" in user_permissions(db, self.actor_id))
+        except Exception:
+            verify.setVisible(False)
+        finally:
+            db.close()
         actions.addWidget(upload)
         actions.addWidget(export)
+        actions.addWidget(verify)
         actions.addStretch()
         actions.addWidget(close)
         root.addLayout(actions)
@@ -119,6 +130,33 @@ class PersonDocumentsDialog(QDialog):
                 if col == 0:
                     item.setData(Qt.UserRole, row["id"])
                 self.table.setItem(index, col, item)
+
+    def verify_document(self):
+        row = self.table.currentRow()
+        if row < 0:
+            QMessageBox.information(self, "Sélection requise", "Sélectionnez une pièce à vérifier.")
+            return
+        document_id = self.table.item(row, 0).data(Qt.UserRole)
+        decision, ok = QInputDialog.getItem(self, "Contrôle documentaire", "Résultat du contrôle :", ["verified", "rejected"], 0, False)
+        if not ok:
+            return
+        reason, ok = QInputDialog.getText(self, "Motif du contrôle", "Motif et référence du contrôle :")
+        if not ok or not reason.strip():
+            QMessageBox.warning(self, "Motif obligatoire", "Le contrôle doit être justifié.")
+            return
+        from app.services.title_workflow import verify_document
+        db = open_database(self.path)
+        try:
+            verify_document(db, document_id=document_id, actor_id=self.actor_id,
+                            decision=decision, reason=reason.strip(),
+                            now=datetime.now(timezone.utc).isoformat())
+        except Exception as exc:
+            QMessageBox.critical(self, "Vérification impossible", str(exc))
+            return
+        finally:
+            db.close()
+        self.reload()
+        QMessageBox.information(self, "Contrôle enregistré", "Le résultat du contrôle documentaire a été enregistré.")
 
     def upload_document(self):
         path, _ = QFileDialog.getOpenFileName(self, "Choisir une pièce du dossier", "", "Documents (*.pdf *.jpg *.jpeg *.png *.doc *.docx *.odt *.txt);;Tous les fichiers (*)")

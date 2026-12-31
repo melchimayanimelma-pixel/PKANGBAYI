@@ -170,3 +170,60 @@ def open_audit_log(database_path: str, parent=None):
         ["Date UTC", "Utilisateur", "Action", "Type d'objet", "Identifiant", "Motif", "Empreinte SHA-256"],
         data, parent)
     dialog.exec_()
+
+
+
+def open_penal_files(database_path: str, parent=None, current_user=None):
+    from app.services.security import require_permissions
+    actor_id = (current_user or {}).get("id", "")
+    db = open_database(database_path)
+    try:
+        require_permissions(db, actor_id, {"person.view"})
+        rows = db.execute(
+            """SELECT pf.local_file_reference, p.family_name, p.other_names,
+                      p.given_names, f.official_name, pf.opened_at, pf.file_state,
+                      pf.id
+               FROM penal_files pf
+               JOIN persons p ON p.id=pf.person_id
+               JOIN facilities f ON f.id=pf.facility_id
+               ORDER BY pf.opened_at DESC"""
+        ).fetchall()
+        data = [tuple(row) for row in rows]
+    finally:
+        db.close()
+    dialog = DataListDialog(
+        database_path, "Dossiers pénaux",
+        "Répertoire des dossiers individuels du greffe. La consultation ne modifie aucun dossier.",
+        ["Référence", "Nom", "Postnom", "Prénom(s)", "Établissement", "Ouvert le", "État", "ID interne"],
+        data, parent
+    )
+    dialog.table.setColumnHidden(7, True)
+    dialog.exec_()
+
+
+def open_documents(database_path: str, parent=None, current_user=None):
+    from app.services.security import require_permissions
+    actor_id = (current_user or {}).get("id", "")
+    db = open_database(database_path)
+    try:
+        require_permissions(db, actor_id, {"document.view"})
+        rows = db.execute(
+            """SELECT d.document_category, d.original_filename, d.received_at,
+                      d.verification_status, p.family_name, p.given_names,
+                      d.owner_entity_id, d.id
+               FROM documents d
+               LEFT JOIN persons p ON d.owner_entity_type='person' AND p.id=d.owner_entity_id
+               ORDER BY d.uploaded_at DESC"""
+        ).fetchall()
+        data = [tuple(row) for row in rows]
+    finally:
+        db.close()
+    dialog = DataListDialog(
+        database_path, "Documents du greffe",
+        "Index des pièces enregistrées. Les fichiers restent chiffrés et leur contenu n'est accessible qu'au moyen du service documentaire autorisé.",
+        ["Catégorie", "Nom original", "Reçu le", "Vérification", "Nom", "Prénom(s)", "ID personne", "ID document"],
+        data, parent
+    )
+    dialog.table.setColumnHidden(6, True)
+    dialog.table.setColumnHidden(7, True)
+    dialog.exec_()

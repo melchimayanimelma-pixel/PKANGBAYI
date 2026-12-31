@@ -17,7 +17,7 @@ class MainWindow(QMainWindow):
         brandrow=QHBoxLayout(); mark=QLabel('P'); mark.setObjectName('brandMark'); brandbox=QVBoxLayout(); brand=QLabel('PKANGBAYI'); brand.setObjectName('brand'); sub=QLabel('ADMINISTRATION PÉNITENTIAIRE'); sub.setObjectName('brandSub'); brandbox.addWidget(brand); brandbox.addWidget(sub); brandrow.addWidget(mark); brandrow.addLayout(brandbox); side.addLayout(brandrow); side.addSpacing(28)
         caption=QLabel('ESPACE DE TRAVAIL'); caption.setObjectName('navCaption'); side.addWidget(caption)
         nav=[('⌂','Tableau de bord'),('▤',"Registre d'écrou"),('♙','Personnes détenues'),('▣','Dossiers pénaux'),('⚖','Titres de détention'),('▧','Documents'),('◷','Échéances et alertes'),('≡','Journal de traçabilité')]
-        handlers={"Registre d'écrou":self.open_committal_register,'Personnes détenues':self.open_person_directory,'Échéances et alertes':self.open_alerts,'Journal de traçabilité':self.open_audit_log}
+        handlers={"Registre d'écrou":self.open_committal_register,"Personnes détenues":self.open_person_directory,"Dossiers pénaux":self.open_penal_files,"Titres de détention":self.open_titles,"Documents":self.open_documents,"Échéances et alertes":self.open_alerts,"Journal de traçabilité":self.open_audit_log}
         self.nav_buttons={}
         for glyph,label in nav:
             b=QPushButton(f'{glyph}     {label}'); b.setObjectName('navActive' if label=='Tableau de bord' else 'navButton'); b.setMinimumHeight(47); b.setCursor(Qt.PointingHandCursor if label=='Tableau de bord' or label in handlers else Qt.ArrowCursor); b.setEnabled(label=='Tableau de bord' or label in handlers)
@@ -103,3 +103,12 @@ class MainWindow(QMainWindow):
         dialog=BackupRestoreDialog(self.database_path,self)
         if dialog.exec_():
             self.refresh_dashboard()
+    def open_titles(self):
+        from app.ui.title_management import TitleManagementDialog
+        TitleManagementDialog(self.database_path,self.current_user,self).exec_()
+    def open_penal_files(self):
+        from app.ui.operational_views import open_penal_files
+        open_penal_files(self.database_path,self,self.current_user)
+    def open_documents(self):
+        from app.ui.operational_views import open_documents
+        open_documents(self.database_path,self,self.current_user)
