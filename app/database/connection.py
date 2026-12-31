@@ -24,7 +24,7 @@ def open_database(database_path: str | Path) -> sqlite3.Connection:
 
 
 def initialize_database(database_path: str | Path) -> None:
-    """Apply the initial schema once. Later changes must use numbered migrations."""
+    """Apply every numbered SQL migration in order, once per database."""
     connection = open_database(database_path)
     try:
         connection.execute(
@@ -37,13 +37,20 @@ def initialize_database(database_path: str | Path) -> None:
             row["version"]
             for row in connection.execute("SELECT version FROM schema_migrations")
         }
-        migration = MIGRATIONS_DIR / "0001_initial.sql"
-        if 1 not in applied:
+        migrations = sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+        for migration in migrations:
+            try:
+                version = int(migration.name.split("_", 1)[0])
+            except (ValueError, IndexError):
+                continue
+            if version in applied:
+                continue
             connection.executescript(migration.read_text(encoding="utf-8"))
             connection.execute(
                 "INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)",
-                (1, datetime.now(timezone.utc).isoformat()),
+                (version, datetime.now(timezone.utc).isoformat()),
             )
+            applied.add(version)
     finally:
         connection.close()
 

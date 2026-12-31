@@ -11,25 +11,14 @@ def test_initial_schema_creates_core_tables(tmp_path):
     initialize_database(database)
     connection = open_database(database)
     try:
-        names = {
-            row["name"]
-            for row in connection.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            )
-        }
+        names = {row["name"] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert {
-            "persons",
-            "penal_files",
-            "detention_titles",
-            "committal_records",
-            "documents",
-            "audit_events",
-            "legal_alerts",
-            "schema_migrations",
+            "persons", "penal_files", "detention_titles", "committal_records",
+            "documents", "audit_events", "legal_alerts", "schema_migrations",
+            "import_batches", "import_batch_rows",
         }.issubset(names)
-        assert connection.execute(
-            "SELECT version FROM schema_migrations"
-        ).fetchone()["version"] == 1
+        versions = {row["version"] for row in connection.execute("SELECT version FROM schema_migrations")}
+        assert versions == {1, 2}
     finally:
         connection.close()
 
@@ -76,9 +65,7 @@ def test_initialization_is_idempotent(tmp_path):
     initialize_database(database)
     connection = open_database(database)
     try:
-        assert connection.execute(
-            "SELECT COUNT(*) AS n FROM schema_migrations"
-        ).fetchone()["n"] == 1
+        assert {row["version"] for row in connection.execute("SELECT version FROM schema_migrations")} == {1, 2}
     finally:
         connection.close()
 
