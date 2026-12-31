@@ -20,7 +20,7 @@ def test_initial_schema_creates_core_tables(tmp_path):
             "import_batches", "import_batch_rows",
         }.issubset(names)
         versions = {row["version"] for row in connection.execute("SELECT version FROM schema_migrations")}
-        assert versions == {1, 2, 3}
+        assert versions == {1, 2, 3, 4}
     finally:
         connection.close()
 
@@ -67,7 +67,7 @@ def test_initialization_is_idempotent(tmp_path):
     initialize_database(database)
     connection = open_database(database)
     try:
-        assert {row["version"] for row in connection.execute("SELECT version FROM schema_migrations")} == {1, 2, 3}
+        assert {row["version"] for row in connection.execute("SELECT version FROM schema_migrations")} == {1, 2, 3, 4}
     finally:
         connection.close()
 
