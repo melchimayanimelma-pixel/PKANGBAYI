@@ -94,11 +94,17 @@ def create_initial_administrator(connection: sqlite3.Connection, *, username: st
             (role_id,),
         )
         for code, description in ADMIN_PERMISSIONS:
-            permission_id = str(uuid4())
-            connection.execute("INSERT INTO permissions(id, permission_code, description) VALUES (?, ?, ?)",
-                               (permission_id, code, description))
-            connection.execute("INSERT INTO role_permissions(role_id, permission_id) VALUES (?, ?)",
-                               (role_id, permission_id))
+            connection.execute(
+                "INSERT OR IGNORE INTO permissions(id, permission_code, description) VALUES (?, ?, ?)",
+                (str(uuid4()), code, description),
+            )
+            permission = connection.execute(
+                "SELECT id FROM permissions WHERE permission_code = ?", (code,)
+            ).fetchone()
+            connection.execute(
+                "INSERT OR IGNORE INTO role_permissions(role_id, permission_id) VALUES (?, ?)",
+                (role_id, permission["id"]),
+            )
         connection.execute("INSERT INTO user_roles(user_id, role_id) VALUES (?, ?)", (user_id, role_id))
         from app.services.account_management import ensure_default_roles
         ensure_default_roles(connection)
