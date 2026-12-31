@@ -26,9 +26,9 @@ def _database(tmp_path):
     db.execute("INSERT INTO user_roles(user_id,role_id) VALUES(?,?)", (user_id, role_id))
     db.execute("INSERT INTO role_permissions(role_id,permission_id) VALUES(?,?)",
                (role_id, permission_id))
-    judicial_permission_id = new_id()
-    db.execute("INSERT INTO permissions(id,permission_code,description) VALUES(?,?,?)",
-               (judicial_permission_id, "judicial_case.import", "Import affaires judiciaires fictives"))
+    judicial_permission_id = db.execute(
+        "SELECT id FROM permissions WHERE permission_code='judicial_case.import'"
+    ).fetchone()["id"]
     db.execute("INSERT INTO role_permissions(role_id,permission_id) VALUES(?,?)",
                (role_id, judicial_permission_id))
     return db, facility_id, user_id
