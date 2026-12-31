@@ -76,7 +76,16 @@ Le dernier installateur est une version de développement, pas une version final
 8. Tester installation propre, mise à niveau, données préexistantes et fonctionnement réel sur Windows 10 version 1607.
 9. Publier une version de développement après validation du build ; ne déclarer une version finale qu'après les essais métier, juridiques, DPAPI/USB et Windows 10 version 1607.
 
-## 6. Règles de protection
+## 6. Protection spécifique des documents médicaux
+
+- Trois permissions distinctes sont ajoutées : `document.medical.register`, `document.medical.view` et `document.medical.verify`.
+- Les rôles par défaut n'accordent ces permissions qu'au greffier principal. Le greffier conserve les permissions documentaires ordinaires, sans accès aux pièces médicales.
+- Le contrôle est effectué dans les services d'enregistrement, de consultation et de vérification, et les métadonnées médicales sont masquées dans la liste des documents pour les comptes non autorisés.
+- Les catégories de document sont maintenant choisies dans une liste contrôlée, avec une catégorie médicale dédiée. Les catégories médicales reconnues sont protégées automatiquement.
+- Les anciennes bases existantes doivent recevoir les nouvelles permissions par une migration ; le test d'idempotence de l'initialisation des rôles couvre également ce scénario.
+- Cette séparation est une mesure technique de confidentialité, pas une validation juridique définitive de la politique d'accès aux dossiers médicaux.
+
+## 7. Règles de protection
 
 - Ne jamais utiliser de véritables données de détenus dans les tests.
 - Ne jamais modifier les fichiers Excel ou Access sources.
