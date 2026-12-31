@@ -1,6 +1,10 @@
+import sqlite3
+from pathlib import Path
+
 import pytest
 
 from app.database import initialize_database, open_database
+from app.database.connection import MIGRATIONS_DIR
 from app.services.authentication import create_initial_administrator
 from app.services.account_management import create_account
 from app.services.security import AuthorizationError, is_medical_document_category, user_permissions
@@ -96,3 +100,29 @@ def test_default_role_setup_restores_medical_grants_for_existing_principal(tmp_p
         assert {"document.medical.register", "document.medical.view", "document.medical.verify"} <= grants
     finally:
         db.close()
+
+
+def test_migration_grants_medical_permissions_to_existing_principal(tmp_path):
+    path = tmp_path / "legacy-medical.sqlite3"
+    db = sqlite3.connect(path)
+    try:
+        db.executescript((MIGRATIONS_DIR / "0001_initial.sql").read_text(encoding="utf-8"))
+        db.executescript((MIGRATIONS_DIR / "0002_import_history.sql").read_text(encoding="utf-8"))
+        db.execute("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)")
+        db.executemany("INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)",
+                       [(1, "2026-01-01"), (2, "2026-01-01")])
+        db.execute("INSERT INTO user_accounts(id,username,password_hash,display_name,created_at) VALUES(?,?,?,?,?)",
+                   ("legacy-admin", "legacy", "test-hash", "Greffier principal", "2026-01-01"))
+        db.execute("INSERT INTO roles(id,role_code,role_name) VALUES(?,?,?)",
+                   ("legacy-role", "greffier_principal", "Greffier principal"))
+        db.execute("INSERT INTO user_roles(user_id,role_id) VALUES(?,?)", ("legacy-admin", "legacy-role"))
+        db.commit()
+    finally:
+        db.close()
+    initialize_database(path)
+    migrated = open_database(path)
+    try:
+        grants = user_permissions(migrated, "legacy-admin")
+        assert {"document.medical.register", "document.medical.view", "document.medical.verify"} <= grants
+    finally:
+        migrated.close()
