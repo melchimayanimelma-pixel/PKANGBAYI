@@ -1,0 +1,82 @@
+import pytest
+
+from app.database import initialize_database, open_database
+from app.services.authentication import create_initial_administrator
+from app.services.account_management import create_account
+from app.services.security import AuthorizationError, is_medical_document_category, user_permissions
+from app.services.secure_document_storage import SecureDocumentStorage
+
+PASSWORD = "MotDePasse-Securise-2026!"
+
+
+def setup(tmp_path):
+    path = tmp_path / "medical-docs.sqlite3"
+    initialize_database(path)
+    db = open_database(path)
+    principal = create_initial_administrator(db, username="principal", display_name="Greffier principal", password=PASSWORD)
+    clerk = create_account(db, actor_id=principal, username="greffier", display_name="Greffier", password=PASSWORD, role_code="greffier")
+    db.execute("INSERT INTO persons(id,family_name,given_names,created_at,created_by) VALUES(?,?,?,?,?)",
+               ("person-medical-test", "TEST", "Fictif", "2026-12-31T08:00:00Z", principal))
+    storage = SecureDocumentStorage(tmp_path / "private", key_provider=lambda: b"K" * 32)
+    return db, principal, clerk, storage
+
+
+def test_medical_category_detection_is_accent_insensitive():
+    assert is_medical_document_category("Certificat médical")
+    assert is_medical_document_category("DOSSIER_SANTE")
+    assert is_medical_document_category("Ordonnance")
+    assert not is_medical_document_category("Décision judiciaire")
+
+
+def test_greffier_role_has_no_medical_permissions(tmp_path):
+    db, principal, clerk, _storage = setup(tmp_path)
+    try:
+        grants = user_permissions(db, clerk)
+        assert "document.register" in grants and "document.view" in grants
+        assert not any(code.startswith("document.medical.") for code in grants)
+        assert {"document.medical.register", "document.medical.view", "document.medical.verify"} <= user_permissions(db, principal)
+    finally:
+        db.close()
+
+
+def test_greffier_cannot_register_medical_document(tmp_path):
+    db, _principal, clerk, storage = setup(tmp_path)
+    try:
+        with pytest.raises(AuthorizationError):
+            storage.store(db, actor_id=clerk, person_id="person-medical-test", category="Certificat médical",
+                          original_filename="certificat.pdf", content=b"faux document de test", mime_type="application/pdf",
+                          received_at="2026-12-31", document_date=None, reason="Test fictif",
+                          now="2026-12-31T08:10:00Z")
+        assert db.execute("SELECT COUNT(*) FROM documents").fetchone()[0] == 0
+    finally:
+        db.close()
+
+
+def test_greffier_cannot_open_medical_document_even_with_general_view(tmp_path):
+    db, principal, clerk, storage = setup(tmp_path)
+    try:
+        document_id = storage.store(db, actor_id=principal, person_id="person-medical-test", category="Dossier de santé",
+                                    original_filename="sante.pdf", content=b"contenu medical fictif", mime_type="application/pdf",
+                                    received_at="2026-12-31", document_date=None, reason="Test fictif",
+                                    now="2026-12-31T08:10:00Z")
+        with pytest.raises(AuthorizationError):
+            storage.open(db, actor_id=clerk, document_id=document_id)
+        name, mime, content = storage.open(db, actor_id=principal, document_id=document_id)
+        assert (name, mime, content) == ("sante.pdf", "application/pdf", b"contenu medical fictif")
+    finally:
+        db.close()
+
+
+def test_greffier_cannot_verify_medical_document(tmp_path):
+    db, principal, clerk, storage = setup(tmp_path)
+    try:
+        document_id = storage.store(db, actor_id=principal, person_id="person-medical-test", category="Examen médical",
+                                    original_filename="examen.pdf", content=b"examen fictif", mime_type="application/pdf",
+                                    received_at="2026-12-31", document_date=None, reason="Test fictif",
+                                    now="2026-12-31T08:10:00Z")
+        from app.services.title_workflow import verify_document
+        with pytest.raises(AuthorizationError):
+            verify_document(db, document_id=document_id, actor_id=clerk, decision="verified",
+                            reason="Test", now="2026-12-31T08:20:00Z")
+    finally:
+        db.close()

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+import unicodedata
 
 
 class AuthorizationError(PermissionError):
@@ -30,3 +31,21 @@ def require_permissions(connection: sqlite3.Connection, user_id: str,
     missing = required - user_permissions(connection, user_id)
     if missing:
         raise AuthorizationError("Missing permissions: " + ", ".join(sorted(missing)))
+
+
+_MEDICAL_CATEGORY_MARKERS = ("medical", "sante", "sanitaire", "clinique", "hospital", "ordonnance", "diagnostic", "examen medical", "consultation medicale")
+
+
+def is_medical_document_category(category: str) -> bool:
+    """Classify sensitive health-related document categories, accent-insensitively."""
+    value = unicodedata.normalize("NFKD", str(category or "").casefold())
+    value = "".join(char for char in value if not unicodedata.combining(char))
+    value = " ".join(value.replace("_", " ").replace("-", " ").split())
+    return any(marker in value for marker in _MEDICAL_CATEGORY_MARKERS)
+
+
+def require_document_category_permission(connection: sqlite3.Connection, user_id: str, category: str, action: str) -> None:
+    """Require ordinary document permission and an extra grant for medical records."""
+    require_permissions(connection, user_id, {f"document.{action}"})
+    if is_medical_document_category(category):
+        require_permissions(connection, user_id, {f"document.medical.{action}"})

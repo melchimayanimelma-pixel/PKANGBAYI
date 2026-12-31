@@ -20,7 +20,8 @@ GREFFE_PERMISSIONS = {
 ROLE_DEFINITIONS = {
     "greffier": ("Greffier", GREFFE_PERMISSIONS),
     "greffier_principal": ("Greffier principal", GREFFE_PERMISSIONS | {
-        "detention_title.verify", "document.verify", "users.manage", "settings.manage"
+        "detention_title.verify", "document.verify", "document.medical.register",
+        "document.medical.view", "document.medical.verify", "users.manage", "settings.manage"
     }),
 }
 

@@ -19,7 +19,7 @@ from uuid import uuid4
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from app.services.security import require_permissions
+from app.services.security import require_permissions, require_document_category_permission
 from app.services.title_workflow import register_document, _audit
 
 _MAGIC = b"PKDOC1"
@@ -117,7 +117,7 @@ class SecureDocumentStorage:
               person_id: str, category: str, original_filename: str,
               content: bytes, mime_type: str | None, received_at: str,
               document_date: str | None, reason: str, now: str) -> str:
-        require_permissions(connection, actor_id, {"document.register"})
+        require_document_category_permission(connection, actor_id, category, "register")
         if not isinstance(content, bytes) or not content:
             raise DocumentStorageError("Le fichier est vide ou illisible.")
         if len(content) > _MAX_DOCUMENT_BYTES:
@@ -163,13 +163,13 @@ class SecureDocumentStorage:
 
     def open(self, connection: sqlite3.Connection, *, actor_id: str,
              document_id: str) -> tuple[str, str, bytes]:
-        require_permissions(connection, actor_id, {"document.view"})
         row = connection.execute(
-            """SELECT original_filename, stored_relative_path, size_bytes, sha256, mime_type
+            """SELECT original_filename, stored_relative_path, size_bytes, sha256, mime_type, document_category
                FROM documents WHERE id=?""", (document_id,)
         ).fetchone()
         if row is None:
             raise DocumentStorageError("Document introuvable.")
+        require_document_category_permission(connection, actor_id, row["document_category"], "view")
         relative = PurePosixPath(row["stored_relative_path"])
         if relative.is_absolute() or ".." in relative.parts or len(relative.parts) != 2 or relative.parts[0] != "documents":
             raise DocumentStorageError("Chemin de document invalide.")

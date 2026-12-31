@@ -15,7 +15,7 @@ from PySide2.QtWidgets import (
 from app.database import open_database
 from app.services.secure_document_storage import SecureDocumentStorage
 from app.services.title_workflow import verify_document
-from app.services.security import user_permissions
+from app.services.security import user_permissions, is_medical_document_category
 
 
 class DocumentManagementDialog(QDialog):
@@ -114,6 +114,8 @@ class DocumentManagementDialog(QDialog):
         self.can_register = "document.register" in permissions
         self.can_view = "document.view" in permissions
         self.can_verify = "document.verify" in permissions
+        self.can_medical_register = "document.medical.register" in permissions
+        self.can_medical_view = "document.medical.view" in permissions or "document.medical.verify" in permissions
         self.register_button.setEnabled(self.can_register)
         self.export_button.setEnabled(self.can_view)
         self.verify_button.setEnabled(self.can_verify)
@@ -149,6 +151,9 @@ class DocumentManagementDialog(QDialog):
             self.can_register = "document.register" in permissions
             self.can_view = "document.view" in permissions
             self.can_verify = "document.verify" in permissions
+            self.can_medical_register = "document.medical.register" in permissions
+            self.can_medical_view = "document.medical.view" in permissions or "document.medical.verify" in permissions
+            rows = [row for row in rows if self.can_medical_view or not is_medical_document_category(row["document_category"])]
         finally:
             db.close()
         self.register_button.setEnabled(self.can_register)
@@ -177,6 +182,9 @@ class DocumentManagementDialog(QDialog):
         reason = self.reason.text().strip()
         if not source or not person_id or not self.category.currentText().strip() or not reason:
             QMessageBox.warning(self, "Champs obligatoires", "Sélectionnez un dossier, une pièce, une catégorie et indiquez le motif.")
+            return
+        if is_medical_document_category(self.category.currentText()) and not self.can_medical_register:
+            QMessageBox.warning(self, "Accès médical restreint", "Seul un compte du greffier principal disposant de la permission médicale peut enregistrer cette catégorie.")
             return
         path = Path(source)
         try:

@@ -8,7 +8,7 @@ import sqlite3
 from pathlib import PurePosixPath
 from uuid import uuid4
 
-from app.services.security import require_permissions, AuthorizationError
+from app.services.security import require_permissions, require_document_category_permission, AuthorizationError
 
 
 class TitleWorkflowError(ValueError):
@@ -44,7 +44,7 @@ def register_document(connection: sqlite3.Connection, *, actor_id: str,
                       size_bytes: int, sha256: str, received_at: str,
                       document_date: str | None, reason: str, now: str) -> str:
     """Register metadata for an already safely stored file; never accepts a UI permission list."""
-    require_permissions(connection, actor_id, {"document.register"})
+    require_document_category_permission(connection, actor_id, document_category, "register")
     if not reason.strip() or not original_filename.strip():
         raise TitleWorkflowError("Filename and audit reason are required")
     path = PurePosixPath(stored_relative_path.replace("\\\\", "/"))
@@ -82,11 +82,12 @@ def verify_document(connection: sqlite3.Connection, *, document_id: str,
     connection.execute("BEGIN IMMEDIATE")
     try:
         doc = connection.execute(
-            "SELECT verification_status, uploaded_by, sha256 FROM documents WHERE id = ?",
+            "SELECT verification_status, uploaded_by, sha256, document_category FROM documents WHERE id = ?",
             (document_id,),
         ).fetchone()
         if doc is None:
             raise TitleWorkflowError("Document not found")
+        require_document_category_permission(connection, actor_id, doc["document_category"], "verify")
         if doc["uploaded_by"] == actor_id:
             raise TitleWorkflowError("The uploader cannot verify their own document")
         if doc["verification_status"] != "unverified":
