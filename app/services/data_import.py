@@ -445,6 +445,7 @@ def import_judicial_case_rows(
 
             details = {
                 "source_values": source_values,
+                "raw_source_row": record.get("_source_values", {}),
                 "matched_person_id": file_row["person_id"],
                 "matched_penal_file_id": file_row["penal_file_id"],
                 "judicial_case_id": case_id,
