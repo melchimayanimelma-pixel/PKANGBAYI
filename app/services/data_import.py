@@ -236,7 +236,7 @@ def suggest_mapping(headers: Iterable[str]) -> dict[str, str]:
         "given_names": {"prenom", "prenoms", "prenom(s)", "given names", "firstname", "first name"},
         "other_names": {"postnom", "postnoms", "middle name", "other names"},
         "aliases": {"alias", "aliases", "surnom", "surnoms", "autres noms", "nom usuel"},
-        "origin_commune": {"commune d origine", "commune origine", "commune de provenance", "origin commune", "commune of origin"},
+        "origin_commune": {"commune d origine", "commune d'origine", "commune origine", "commune de provenance", "origin commune", "commune of origin"},
         "date_of_birth": {"date de naissance", "naissance", "date of birth", "dob"},
         "place_of_birth": {"lieu de naissance", "place of birth"},
         "sex_as_recorded": {"sexe", "sex", "genre"},
