@@ -202,32 +202,8 @@ def open_penal_files(database_path: str, parent=None, current_user=None):
 
 
 def open_documents(database_path: str, parent=None, current_user=None):
-    from app.services.security import require_permissions
-    actor_id = (current_user or {}).get("id", "")
-    db = open_database(database_path)
-    try:
-        require_permissions(db, actor_id, {"document.view"})
-        rows = db.execute(
-            """SELECT d.document_category, d.original_filename, d.received_at,
-                      d.verification_status, p.family_name, p.given_names,
-                      d.owner_entity_id, d.id
-               FROM documents d
-               LEFT JOIN persons p ON d.owner_entity_type='person' AND p.id=d.owner_entity_id
-               ORDER BY d.uploaded_at DESC"""
-        ).fetchall()
-        data = [tuple(row) for row in rows]
-    finally:
-        db.close()
-    dialog = DataListDialog(
-        database_path, "Documents du greffe",
-        "Index des pièces enregistrées. Les fichiers restent chiffrés et leur contenu n'est accessible qu'au moyen du service documentaire autorisé.",
-        ["Catégorie", "Nom original", "Reçu le", "Vérification", "Nom", "Prénom(s)", "ID personne", "ID document"],
-        data, parent
-    )
-    dialog.table.setColumnHidden(6, True)
-    dialog.table.setColumnHidden(7, True)
-    dialog.exec_()
-
+    from app.ui.document_management import DocumentManagementDialog
+    DocumentManagementDialog(database_path, current_user or {}, parent).exec_()
 
 
 def open_import_history(database_path: str, parent=None, current_user=None):
