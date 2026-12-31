@@ -42,9 +42,9 @@ def register_document(connection: sqlite3.Connection, *, actor_id: str,
                       document_category: str, original_filename: str,
                       stored_relative_path: str, mime_type: str | None,
                       size_bytes: int, sha256: str, received_at: str,
-                      document_date: str | None, reason: str, now: str) -> str:
+                      document_date: str | None, reason: str, now: str, medical_confidential: bool = False) -> str:
     """Register metadata for an already safely stored file; never accepts a UI permission list."""
-    require_document_category_permission(connection, actor_id, document_category, "register")
+    require_document_category_permission(connection, actor_id, document_category, "register", medical_confidential)
     if not reason.strip() or not original_filename.strip():
         raise TitleWorkflowError("Filename and audit reason are required")
     path = PurePosixPath(stored_relative_path.replace("\\\\", "/"))
@@ -59,11 +59,11 @@ def register_document(connection: sqlite3.Connection, *, actor_id: str,
             """INSERT INTO documents
             (id, owner_entity_type, owner_entity_id, document_category, original_filename,
              stored_relative_path, mime_type, size_bytes, sha256, received_at, document_date,
-             uploaded_by, uploaded_at, verification_status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unverified')""",
+             uploaded_by, uploaded_at, verification_status, medical_confidential)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unverified', ?)""",
             (document_id, owner_entity_type, owner_entity_id, document_category,
              original_filename.strip(), path.as_posix(), mime_type, size_bytes, sha256.lower(),
-             received_at, document_date, actor_id, now),
+             received_at, document_date, actor_id, now, 1 if medical_confidential else 0),
         )
         _audit(connection, actor_id, "document.register", "document", document_id,
                reason.strip(), sha256.lower(), now)
@@ -82,12 +82,12 @@ def verify_document(connection: sqlite3.Connection, *, document_id: str,
     connection.execute("BEGIN IMMEDIATE")
     try:
         doc = connection.execute(
-            "SELECT verification_status, uploaded_by, sha256, document_category FROM documents WHERE id = ?",
+            "SELECT verification_status, uploaded_by, sha256, document_category, medical_confidential FROM documents WHERE id = ?",
             (document_id,),
         ).fetchone()
         if doc is None:
             raise TitleWorkflowError("Document not found")
-        require_document_category_permission(connection, actor_id, doc["document_category"], "verify")
+        require_document_category_permission(connection, actor_id, doc["document_category"], "verify", bool(doc["medical_confidential"]))
         if doc["uploaded_by"] == actor_id:
             raise TitleWorkflowError("The uploader cannot verify their own document")
         if doc["verification_status"] != "unverified":
