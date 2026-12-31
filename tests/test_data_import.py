@@ -102,3 +102,18 @@ def test_import_preserves_aliases_and_origin_commune(tmp_path):
         assert person["origin_commune"] == "Goma"
     finally:
         db.close()
+
+
+def test_suggest_mapping_includes_aliases_and_origin_commune():
+    mapping = suggest_mapping(["Surnoms", "Commune d'origine"])
+    assert mapping["aliases"] == "Surnoms"
+    assert mapping["origin_commune"] == "Commune d'origine"
+
+
+def test_validate_rows_normalizes_aliases_and_origin_commune():
+    rows = validate_person_rows(
+        [{"Nom": "KABILA", "Alias": "  KASONGO  ", "Commune d'origine": " Goma " , "Ouverture": "01/01/2026"}],
+        {"family_name": "Nom", "aliases": "Alias", "origin_commune": "Commune d'origine", "opened_at": "Ouverture"},
+    )
+    assert rows[0]["aliases"] == "KASONGO"
+    assert rows[0]["origin_commune"] == "Goma"

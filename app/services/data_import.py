@@ -235,6 +235,8 @@ def suggest_mapping(headers: Iterable[str]) -> dict[str, str]:
         "family_name": {"nom", "nom de famille", "family name", "lastname", "surname", "nom complet"},
         "given_names": {"prenom", "prenoms", "prenom(s)", "given names", "firstname", "first name"},
         "other_names": {"postnom", "postnoms", "middle name", "other names"},
+        "aliases": {"alias", "aliases", "surnom", "surnoms", "autres noms", "nom usuel"},
+        "origin_commune": {"commune d origine", "commune origine", "commune de provenance", "origin commune", "commune of origin"},
         "date_of_birth": {"date de naissance", "naissance", "date of birth", "dob"},
         "place_of_birth": {"lieu de naissance", "place of birth"},
         "sex_as_recorded": {"sexe", "sex", "genre"},
@@ -274,6 +276,8 @@ def validate_person_rows(rows: Iterable[dict[str, Any]], mapping: dict[str, str]
                 except DataImportError as exc:
                     errors.append(str(exc))
         record["other_names"] = str(record.get("other_names") or "").strip()
+        record["aliases"] = str(record.get("aliases") or "").strip()
+        record["origin_commune"] = str(record.get("origin_commune") or "").strip()
         record["file_reference"] = str(record.get("file_reference") or "").strip()
         if not record.get("opened_at"):
             errors.append("Date d'ouverture du dossier manquante")
