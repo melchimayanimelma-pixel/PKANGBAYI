@@ -414,7 +414,7 @@ def import_judicial_case_rows(
                        (id, case_number, jurisdiction_name, jurisdiction_level, office_name,
                         prosecutor_or_judge_reference, offence_description_as_received,
                         case_state, opened_at, created_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)""",
+                       VALUES (?, ?, ?, ?, ?, ?, ?, 'imported_unverified', ?, ?)""",
                     (case_id, record["case_number"], record["jurisdiction_name"],
                      record.get("jurisdiction_level") or None, record.get("office_name") or None,
                      record.get("prosecutor_or_judge_reference") or None,
