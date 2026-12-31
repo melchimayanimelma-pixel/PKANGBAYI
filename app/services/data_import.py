@@ -287,6 +287,194 @@ def validate_person_rows(rows: Iterable[dict[str, Any]], mapping: dict[str, str]
     return normalized
 
 
+
+JUDICIAL_CASE_FIELDS = {
+    "case_number", "jurisdiction_name", "jurisdiction_level", "office_name",
+    "prosecutor_or_judge_reference", "offence_description_as_received",
+    "local_file_reference", "procedural_role", "valid_from", "opened_at",
+}
+
+
+def validate_judicial_case_rows(
+    rows: Iterable[dict[str, Any]], mapping: dict[str, str]
+) -> list[dict[str, Any]]:
+    """Validate historical case metadata and explicit person/file links."""
+    required = {
+        "case_number", "jurisdiction_name", "local_file_reference",
+        "procedural_role", "valid_from",
+    }
+    missing = required - set(mapping)
+    if missing:
+        raise DataImportError("Champs obligatoires non associés : " + ", ".join(sorted(missing)))
+    normalized = []
+    for index, source in enumerate(rows, start=2):
+        record = {
+            field: source.get(column)
+            for field, column in mapping.items()
+            if field in JUDICIAL_CASE_FIELDS and column
+        }
+        errors = []
+        for field in ("case_number", "jurisdiction_name", "local_file_reference", "procedural_role"):
+            record[field] = str(record.get(field) or "").strip()
+            if not record[field]:
+                errors.append(f"Champ obligatoire manquant : {field}")
+        for field in ("valid_from", "opened_at"):
+            if record.get(field) not in (None, ""):
+                try:
+                    record[field] = _date_value(record[field], field)
+                except DataImportError as exc:
+                    errors.append(str(exc))
+        if not record.get("valid_from"):
+            errors.append("Date de rattachement procédural manquante")
+        for field in ("jurisdiction_level", "office_name", "prosecutor_or_judge_reference",
+                      "offence_description_as_received"):
+            record[field] = str(record.get(field) or "").strip()
+        record["_source_row"] = index
+        record["_errors"] = errors
+        normalized.append(record)
+    return normalized
+
+
+def import_judicial_case_rows(
+    connection: sqlite3.Connection, *, facility_id: str, actor_id: str,
+    reason: str, source_name: str, rows: Iterable[dict[str, Any]],
+) -> dict[str, Any]:
+    """Import historical case descriptions and attach them only by exact file reference.
+
+    This routine does not create decisions, detention titles, admissions, releases,
+    or legal status. Existing case records are reused without overwriting their data.
+    Every source row is preserved in import_batch_rows.details for later traceability.
+    """
+    from app.database.connection import new_id
+    from app.services.title_workflow import _audit
+
+    require_permissions(connection, actor_id, {"judicial_case.import"})
+    if not reason.strip():
+        raise DataImportError("Le motif de l'importation est obligatoire.")
+    if connection.execute(
+        "SELECT 1 FROM facilities WHERE id=? AND active=1", (facility_id,)
+    ).fetchone() is None:
+        raise DataImportError("Établissement introuvable ou inactif.")
+    prepared = list(rows)
+    if not prepared:
+        raise DataImportError("La source ne contient aucune ligne à importer.")
+    if any(row.get("_errors") for row in prepared):
+        raise DataImportError("Corrigez les erreurs de validation avant de confirmer l'importation.")
+
+    batch_id = new_id()
+    now = datetime.now(timezone.utc).isoformat()
+    imported, duplicates = [], []
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        connection.execute(
+            """INSERT INTO import_batches
+               (id, source_name, source_type, actor_id, started_at, status, reason)
+               VALUES (?, ?, ?, ?, ?, 'running', ?)""",
+            (batch_id, Path(source_name).name, Path(source_name).suffix.lower().lstrip("."),
+             actor_id, now, reason.strip()),
+        )
+        for record in prepared:
+            source_row = int(record["_source_row"])
+            source_values = {
+                key: (value.isoformat() if isinstance(value, (date, datetime)) else value)
+                for key, value in record.items() if not key.startswith("_")
+            }
+            file_row = connection.execute(
+                """SELECT pf.id AS penal_file_id, pf.person_id
+                   FROM penal_files pf
+                   WHERE pf.facility_id=? AND pf.local_file_reference=?""",
+                (facility_id, record["local_file_reference"]),
+            ).fetchone()
+            if file_row is None:
+                raise DataImportError(
+                    f"Ligne {source_row} : référence de dossier inconnue dans l'établissement sélectionné."
+                )
+
+            case = connection.execute(
+                """SELECT id FROM judicial_cases
+                   WHERE case_number=? AND jurisdiction_name=?
+                     AND COALESCE(office_name,'')=COALESCE(?,'')
+                   LIMIT 1""",
+                (record["case_number"], record["jurisdiction_name"], record.get("office_name") or None),
+            ).fetchone()
+            created_case = case is None
+            case_id = new_id() if created_case else case["id"]
+            if created_case:
+                connection.execute(
+                    """INSERT INTO judicial_cases
+                       (id, case_number, jurisdiction_name, jurisdiction_level, office_name,
+                        prosecutor_or_judge_reference, offence_description_as_received,
+                        case_state, opened_at, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)""",
+                    (case_id, record["case_number"], record["jurisdiction_name"],
+                     record.get("jurisdiction_level") or None, record.get("office_name") or None,
+                     record.get("prosecutor_or_judge_reference") or None,
+                     record.get("offence_description_as_received") or None,
+                     record.get("opened_at") or None, now),
+                )
+
+            existing_link = connection.execute(
+                """SELECT id FROM person_cases
+                   WHERE person_id=? AND judicial_case_id=? AND procedural_role=? AND valid_from=?""",
+                (file_row["person_id"], case_id, record["procedural_role"], record["valid_from"]),
+            ).fetchone()
+            if existing_link:
+                duplicates.append(source_row)
+                outcome = "duplicate"
+                link_id = existing_link["id"]
+            else:
+                link_id = new_id()
+                connection.execute(
+                    """INSERT INTO person_cases
+                       (id, person_id, judicial_case_id, procedural_role, valid_from, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?)""",
+                    (link_id, file_row["person_id"], case_id, record["procedural_role"],
+                     record["valid_from"], now),
+                )
+                imported.append(case_id)
+                outcome = "imported"
+
+            details = {
+                "source_values": source_values,
+                "matched_person_id": file_row["person_id"],
+                "matched_penal_file_id": file_row["penal_file_id"],
+                "judicial_case_id": case_id,
+                "person_case_link_id": link_id,
+                "case_created": created_case,
+            }
+            connection.execute(
+                """INSERT INTO import_batch_rows(batch_id, source_row, outcome, entity_id, details)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (batch_id, source_row, outcome, case_id,
+                 json.dumps(details, ensure_ascii=False, sort_keys=True, default=str)),
+            )
+
+        status = "completed_with_duplicates" if duplicates else "completed"
+        summary = {
+            "examined": len(prepared), "imported": len(imported),
+            "duplicates": len(duplicates), "source_name": Path(source_name).name,
+        }
+        digest = hashlib.sha256(
+            json.dumps(summary, sort_keys=True).encode("utf-8")
+        ).hexdigest()
+        finished = datetime.now(timezone.utc).isoformat()
+        connection.execute(
+            """UPDATE import_batches SET finished_at=?, status=?, rows_examined=?,
+               rows_imported=?, rows_duplicated=? WHERE id=?""",
+            (finished, status, len(prepared), len(imported), len(duplicates), batch_id),
+        )
+        _audit(connection, actor_id, "judicial_case.import", "import_batch",
+               batch_id, reason.strip(), digest, finished)
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    return {
+        "batch_id": batch_id, "examined": len(prepared),
+        "imported": len(imported), "duplicates": len(duplicates),
+        "imported_case_ids": imported, "duplicate_source_rows": duplicates,
+    }
+
 def import_person_rows(connection: sqlite3.Connection, *, facility_id: str,
                        actor_id: str, reason: str, source_name: str,
                        rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
