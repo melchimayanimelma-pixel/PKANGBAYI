@@ -9,7 +9,7 @@ from PySide2.QtGui import QDesktopServices
 from PySide2.QtWidgets import (
     QComboBox, QDateEdit, QDialog, QFileDialog, QFormLayout, QHBoxLayout,
     QLabel, QLineEdit, QMessageBox, QPushButton, QTableWidget,
-    QTableWidgetItem, QVBoxLayout, QHeaderView, QInputDialog
+    QTableWidgetItem, QVBoxLayout, QHeaderView, QInputDialog, QCheckBox
 )
 
 from app.database import open_database
@@ -55,6 +55,8 @@ class DocumentManagementDialog(QDialog):
         self.filename.setReadOnly(True)
         self.reason = QLineEdit()
         self.reason.setPlaceholderText("Motif obligatoire de l'enregistrement")
+        self.medical_confidential = QCheckBox("Confidentiel médical / santé")
+        self.medical_confidential.setToolTip("Accès réservé aux comptes disposant des permissions médicales.")
         choose = QPushButton("Choisir une pièce…")
         choose.clicked.connect(self.choose_file)
         file_row = QHBoxLayout()
@@ -66,6 +68,7 @@ class DocumentManagementDialog(QDialog):
         form.addRow("Date de réception *", self.received)
         form.addRow("Date portée sur la pièce", self.document_date)
         form.addRow("Motif *", self.reason)
+        form.addRow("Confidentialité", self.medical_confidential)
         root.addLayout(form)
 
         self.table = QTableWidget(0, 7)
@@ -116,6 +119,7 @@ class DocumentManagementDialog(QDialog):
         self.can_verify = "document.verify" in permissions
         self.can_medical_register = "document.medical.register" in permissions
         self.can_medical_view = "document.medical.view" in permissions or "document.medical.verify" in permissions
+        self.medical_confidential.setEnabled(self.can_medical_register)
         self.register_button.setEnabled(self.can_register)
         self.export_button.setEnabled(self.can_view)
         self.verify_button.setEnabled(self.can_verify)
@@ -141,7 +145,7 @@ class DocumentManagementDialog(QDialog):
             if permissions.intersection({"document.view", "document.verify"}):
                 rows = db.execute(
                     """SELECT d.id,d.document_category,d.original_filename,d.received_at,
-                              d.verification_status,d.owner_entity_id,p.family_name,p.given_names
+                              d.verification_status,d.owner_entity_id,p.family_name,p.given_names,d.medical_confidential
                        FROM documents d LEFT JOIN persons p
                          ON d.owner_entity_type='person' AND p.id=d.owner_entity_id
                        ORDER BY d.uploaded_at DESC"""
@@ -153,7 +157,8 @@ class DocumentManagementDialog(QDialog):
             self.can_verify = "document.verify" in permissions
             self.can_medical_register = "document.medical.register" in permissions
             self.can_medical_view = "document.medical.view" in permissions or "document.medical.verify" in permissions
-            rows = [row for row in rows if self.can_medical_view or not is_medical_document_category(row["document_category"])]
+            self.medical_confidential.setEnabled(self.can_medical_register)
+            rows = [row for row in rows if self.can_medical_view or not (bool(row["medical_confidential"]) or is_medical_document_category(row["document_category"]))]
         finally:
             db.close()
         self.register_button.setEnabled(self.can_register)
@@ -201,7 +206,8 @@ class DocumentManagementDialog(QDialog):
                     content=content, mime_type=mime,
                     received_at=self.received.date().toString("yyyy-MM-dd"),
                     document_date=document_date, reason=reason,
-                    now=datetime.now(timezone.utc).isoformat()
+                    now=datetime.now(timezone.utc).isoformat(),
+                    medical_confidential=self.medical_confidential.isChecked()
                 )
             finally:
                 db.close()
@@ -210,6 +216,7 @@ class DocumentManagementDialog(QDialog):
             return
         self.filename.clear()
         self.reason.clear()
+        self.medical_confidential.setChecked(False)
         self.refresh()
         QMessageBox.information(self, "Pièce enregistrée", "La pièce a été chiffrée et ajoutée au dossier individuel.")
 
