@@ -4,9 +4,9 @@ import csv
 from pathlib import Path
 from html import escape
 
-from PySide2.QtCore import Qt
+from PySide2.QtCore import Qt, QDate
 from PySide2.QtWidgets import (
-    QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QApplication,
+    QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QApplication, QDateEdit, QFormLayout,
     QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,
     QHeaderView, QFrame
 )
@@ -19,9 +19,10 @@ from app.database import open_database
 class CommittalRegisterDialog(QDialog):
     """Recherche, consultation et export du registre d'écrou."""
 
-    def __init__(self, database_path: str, parent=None) -> None:
+    def __init__(self, database_path: str, parent=None, current_user=None) -> None:
         super().__init__(parent)
         self.database_path = database_path
+        self.current_user = current_user or getattr(parent, "current_user", None)
         self.records = []
         self.setWindowTitle("PKANGBAYI | Registre d'écrou")
         self.resize(1500, 900)
@@ -42,6 +43,21 @@ class CommittalRegisterDialog(QDialog):
         self.active = self.metric(metrics, "Dossiers actifs")
         self.closed = self.metric(metrics, "Dossiers clôturés")
         root.addLayout(metrics)
+        admission_row = QHBoxLayout()
+        self.admission_button = QPushButton("＋ Enregistrer une admission")
+        self.admission_button.clicked.connect(self.new_admission)
+        try:
+            from app.services.security import user_permissions
+            permission_db = open_database(self.database_path)
+            try:
+                self.admission_button.setVisible("committal.register" in user_permissions(permission_db, (self.current_user or {}).get("id", "")))
+            finally:
+                permission_db.close()
+        except Exception:
+            self.admission_button.setVisible(False)
+        admission_row.addWidget(self.admission_button)
+        admission_row.addStretch()
+        root.addLayout(admission_row)
 
         filters = QHBoxLayout()
         self.search = QLineEdit()
@@ -119,6 +135,14 @@ class CommittalRegisterDialog(QDialog):
         self.search_shortcut.activated.connect(self.search.setFocus)
         self.copy_shortcut = QShortcut(QKeySequence.Copy, self)
         self.copy_shortcut.activated.connect(self.copy_selection)
+
+    def new_admission(self):
+        if not self.current_user:
+            QMessageBox.warning(self, "Session requise", "La session du greffier est introuvable.")
+            return
+        dialog = AdmissionDialog(self.database_path, self.current_user, self)
+        if dialog.exec_():
+            self.refresh()
 
     def copy_selection(self):
         ranges = self.table.selectedRanges()
@@ -297,3 +321,109 @@ class CommittalRegisterDialog(QDialog):
             QMessageBox.critical(self, "Export impossible", str(exc))
             return
         QMessageBox.information(self, "Export terminé", f"Fichier créé :\n{path}")
+
+
+
+class AdmissionDialog(QDialog):
+    """Create a register entry only from a verified title and verified source document."""
+
+    def __init__(self, database_path: str, current_user: dict, parent=None):
+        super().__init__(parent)
+        self.database_path, self.current_user = database_path, current_user
+        self.setWindowTitle("PKANGBAYI | Nouvelle admission")
+        self.resize(720, 500)
+        root = QVBoxLayout(self)
+        heading = QLabel("Enregistrer une admission")
+        heading.setStyleSheet("font-size:27px;font-weight:800;color:#173b66;")
+        warning = QLabel(
+            "L'admission ne peut être inscrite que sur la base d'un titre confirmé "
+            "et d'un document source vérifié. Cette opération ne décide pas de la légalité du titre."
+        )
+        warning.setWordWrap(True)
+        warning.setStyleSheet("background:#fff4df;color:#80551b;padding:10px;border-radius:7px;")
+        root.addWidget(heading)
+        root.addWidget(warning)
+        form = QFormLayout()
+        self.candidate = QComboBox()
+        self.admitted = QDateEdit(QDate.currentDate())
+        self.admitted.setCalendarPopup(True)
+        self.admitted.setDisplayFormat("dd/MM/yyyy")
+        self.authority = QLineEdit()
+        self.authority.setPlaceholderText("Autorité mentionnée dans l'acte")
+        self.reason = QLineEdit()
+        self.reason.setPlaceholderText("Motif de l'inscription au registre")
+        form.addRow("Personne / titre confirmé *", self.candidate)
+        form.addRow("Date d'admission *", self.admitted)
+        form.addRow("Autorité d'admission *", self.authority)
+        form.addRow("Motif de traçabilité *", self.reason)
+        root.addLayout(form)
+        self.load_candidates()
+        actions = QHBoxLayout()
+        save = QPushButton("Inscrire au registre")
+        cancel = QPushButton("Annuler")
+        save.clicked.connect(self.save)
+        cancel.clicked.connect(self.reject)
+        actions.addStretch()
+        actions.addWidget(save)
+        actions.addWidget(cancel)
+        root.addLayout(actions)
+        self.setStyleSheet("QDialog{background:#f4f6fa;font-family:'Segoe UI';} QLineEdit,QComboBox,QDateEdit{background:white;border:1px solid #ccd6e3;border-radius:6px;padding:8px;min-height:32px;} QPushButton{padding:10px 15px;}")
+
+    def load_candidates(self):
+        db = open_database(self.database_path)
+        try:
+            rows = db.execute(
+                """SELECT p.id AS person_id,p.family_name,p.given_names,
+                          pf.id AS file_id,pf.facility_id,pf.local_file_reference,
+                          t.id AS title_id,t.title_reference,t.title_type
+                   FROM persons p
+                   JOIN penal_files pf ON pf.person_id=p.id AND pf.file_state='active'
+                   JOIN detention_titles t ON t.person_id=p.id AND t.title_status='confirmed'
+                   JOIN documents d ON d.id=t.source_document_id AND d.verification_status='verified'
+                   WHERE NOT EXISTS (
+                       SELECT 1 FROM committal_records c
+                       WHERE c.person_id=p.id AND c.status IN ('registered','corrected')
+                   )
+                   ORDER BY p.family_name,p.given_names,t.received_at DESC"""
+            ).fetchall()
+        finally:
+            db.close()
+        self.candidates = [dict(row) for row in rows]
+        self.candidate.clear()
+        for row in self.candidates:
+            label = " ".join(x for x in (row["family_name"], row["given_names"]) if x)
+            self.candidate.addItem(
+                f"{label} — {row['title_type']} {row['title_reference']} — {row['local_file_reference']}",
+                row["title_id"]
+            )
+
+    def save(self):
+        if not self.candidates or self.candidate.currentIndex() < 0:
+            QMessageBox.warning(self, "Aucun dossier admissible", "Aucun dossier avec titre et document vérifiés n'est disponible.")
+            return
+        if not self.authority.text().strip() or not self.reason.text().strip():
+            QMessageBox.warning(self, "Champs obligatoires", "Renseignez l'autorité d'admission et le motif.")
+            return
+        from app.services.admission import finalize_admission
+        from datetime import datetime, timezone
+        row = self.candidates[self.candidate.currentIndex()]
+        db = open_database(self.database_path)
+        try:
+            result = finalize_admission(
+                db, facility_id=row["facility_id"], person_id=row["person_id"],
+                penal_file_id=row["file_id"], detention_title_id=row["title_id"],
+                actor_id=self.current_user["id"],
+                admitted_at=self.admitted.date().toString("yyyy-MM-dd") + "T00:00:00",
+                admission_authority=self.authority.text().strip(),
+                reason=self.reason.text().strip(), now=datetime.now(timezone.utc).isoformat()
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "Admission impossible", str(exc))
+            return
+        finally:
+            db.close()
+        QMessageBox.information(
+            self, "Admission inscrite",
+            f"L'admission a été enregistrée au registre d'écrou sous le numéro {result['register_number']}."
+        )
+        self.accept()
