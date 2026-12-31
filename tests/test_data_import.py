@@ -200,6 +200,8 @@ def test_import_judicial_case_links_only_by_exact_file_reference_and_keeps_sourc
         assert result["imported"] == 1
         assert result["duplicates"] == 1
         assert db.execute("SELECT COUNT(*) FROM judicial_cases").fetchone()[0] == 1
+        case_state = db.execute("SELECT case_state FROM judicial_cases").fetchone()[0]
+        assert case_state == "imported_unverified"
         link = db.execute("SELECT person_id, procedural_role FROM person_cases").fetchone()
         assert link["person_id"] == person_id
         assert link["procedural_role"] == "Prévenu"
