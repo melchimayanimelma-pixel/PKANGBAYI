@@ -80,3 +80,19 @@ def test_greffier_cannot_verify_medical_document(tmp_path):
                             reason="Test", now="2026-12-31T08:20:00Z")
     finally:
         db.close()
+
+
+def test_default_role_setup_restores_medical_grants_for_existing_principal(tmp_path):
+    from app.services.account_management import ensure_default_roles
+    db, principal, _clerk, _storage = setup(tmp_path)
+    try:
+        db.execute(
+            "DELETE FROM role_permissions WHERE permission_id IN "
+            "(SELECT id FROM permissions WHERE permission_code LIKE 'document.medical.%') "
+            "AND role_id IN (SELECT role_id FROM user_roles WHERE user_id=?)", (principal,)
+        )
+        ensure_default_roles(db)
+        grants = user_permissions(db, principal)
+        assert {"document.medical.register", "document.medical.view", "document.medical.verify"} <= grants
+    finally:
+        db.close()
