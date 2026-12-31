@@ -98,20 +98,25 @@ class DocumentManagementDialog(QDialog):
         db = open_database(self.database_path)
         try:
             permissions = user_permissions(db, self.actor_id)
-            people = db.execute(
-                """SELECT p.id, p.family_name, p.given_names, pf.local_file_reference
-                   FROM persons p JOIN penal_files pf ON pf.person_id=p.id
-                   ORDER BY p.family_name, p.given_names, pf.opened_at DESC"""
-            ).fetchall()
+            people = []
+            if "document.register" in permissions:
+                people = db.execute(
+                    """SELECT p.id, p.family_name, p.given_names, pf.local_file_reference
+                       FROM persons p JOIN penal_files pf ON pf.person_id=p.id
+                       ORDER BY p.family_name, p.given_names, pf.opened_at DESC"""
+                ).fetchall()
         finally:
             db.close()
         self.person.addItem("— Sélectionner un dossier —", None)
         for row in people:
             label = " ".join(x for x in (row["family_name"], row["given_names"]) if x)
             self.person.addItem(f"{label} · {row['local_file_reference']}", row["id"])
-        self.register_button.setEnabled("document.register" in permissions)
-        self.export_button.setEnabled("document.view" in permissions)
-        self.verify_button.setEnabled("document.verify" in permissions)
+        self.can_register = "document.register" in permissions
+        self.can_view = "document.view" in permissions
+        self.can_verify = "document.verify" in permissions
+        self.register_button.setEnabled(self.can_register)
+        self.export_button.setEnabled(self.can_view)
+        self.verify_button.setEnabled(self.can_verify)
         self.refresh()
         self.setStyleSheet("""
             QDialog{background:#f4f6fa;color:#17243a;font-family:'Segoe UI';}
@@ -130,15 +135,25 @@ class DocumentManagementDialog(QDialog):
     def refresh(self):
         db = open_database(self.database_path)
         try:
-            rows = db.execute(
-                """SELECT d.id,d.document_category,d.original_filename,d.received_at,
-                          d.verification_status,d.owner_entity_id,p.family_name,p.given_names
-                   FROM documents d LEFT JOIN persons p
-                     ON d.owner_entity_type='person' AND p.id=d.owner_entity_id
-                   ORDER BY d.uploaded_at DESC"""
-            ).fetchall()
+            permissions = user_permissions(db, self.actor_id)
+            if permissions.intersection({"document.view", "document.verify"}):
+                rows = db.execute(
+                    """SELECT d.id,d.document_category,d.original_filename,d.received_at,
+                              d.verification_status,d.owner_entity_id,p.family_name,p.given_names
+                       FROM documents d LEFT JOIN persons p
+                         ON d.owner_entity_type='person' AND p.id=d.owner_entity_id
+                       ORDER BY d.uploaded_at DESC"""
+                ).fetchall()
+            else:
+                rows = []
+            self.can_register = "document.register" in permissions
+            self.can_view = "document.view" in permissions
+            self.can_verify = "document.verify" in permissions
         finally:
             db.close()
+        self.register_button.setEnabled(self.can_register)
+        self.export_button.setEnabled(self.can_view)
+        self.verify_button.setEnabled(self.can_verify)
         self.rows = [dict(row) for row in rows]
         self.table.setRowCount(len(self.rows))
         for index, row in enumerate(self.rows):
