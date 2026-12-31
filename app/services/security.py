@@ -44,8 +44,8 @@ def is_medical_document_category(category: str) -> bool:
     return any(marker in value for marker in _MEDICAL_CATEGORY_MARKERS)
 
 
-def require_document_category_permission(connection: sqlite3.Connection, user_id: str, category: str, action: str) -> None:
+def require_document_category_permission(connection: sqlite3.Connection, user_id: str, category: str, action: str, medical_confidential: bool = False) -> None:
     """Require ordinary document permission and an extra grant for medical records."""
     require_permissions(connection, user_id, {f"document.{action}"})
-    if is_medical_document_category(category):
+    if medical_confidential or is_medical_document_category(category):
         require_permissions(connection, user_id, {f"document.medical.{action}"})
