@@ -32,7 +32,7 @@ class MainWindow(QMainWindow):
             self.accounts_button.setVisible('users.manage' in permissions)
             self.import_button=QPushButton('⇧     Importer Excel / Access'); self.import_button.setObjectName('navButton'); self.import_button.setMinimumHeight(47); self.import_button.setVisible('person.register' in permissions); self.import_button.clicked.connect(self.open_data_import); side.addWidget(self.import_button)
             self.backup_button=QPushButton('▣     Sauvegardes USB'); self.backup_button.setObjectName('navButton'); self.backup_button.setMinimumHeight(47); self.backup_button.setVisible('settings.manage' in permissions); self.backup_button.clicked.connect(self.open_backup_restore); side.addWidget(self.backup_button)
-            settings=QPushButton('⚙     Paramètres'); settings.setObjectName('navButton'); settings.setEnabled(False); settings.setMinimumHeight(47); side.addWidget(settings)
+            self.settings_button=QPushButton('⚙     Paramètres'); self.settings_button.setObjectName('navButton'); self.settings_button.setMinimumHeight(47); self.settings_button.setVisible('settings.manage' in permissions); self.settings_button.clicked.connect(self.open_settings); side.addWidget(self.settings_button)
         except Exception:
             self.accounts_button.setVisible(False)
         finally:
@@ -106,6 +106,9 @@ class MainWindow(QMainWindow):
     def open_titles(self):
         from app.ui.title_management import TitleManagementDialog
         TitleManagementDialog(self.database_path,self.current_user,self).exec_()
+    def open_settings(self):
+        from app.ui.facility_settings import FacilitySettingsDialog
+        FacilitySettingsDialog(self.database_path,self.current_user["id"],self).exec_()
     def open_penal_files(self):
         from app.ui.operational_views import open_penal_files
         open_penal_files(self.database_path,self,self.current_user)
