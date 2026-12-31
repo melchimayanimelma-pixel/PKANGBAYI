@@ -31,6 +31,7 @@ class MainWindow(QMainWindow):
             permissions=user_permissions(db_access,self.current_user.get('id',''))
             self.accounts_button.setVisible('users.manage' in permissions)
             self.import_button=QPushButton('⇧     Importer Excel / Access'); self.import_button.setObjectName('navButton'); self.import_button.setMinimumHeight(47); self.import_button.setVisible('person.register' in permissions); self.import_button.clicked.connect(self.open_data_import); side.addWidget(self.import_button)
+            self.backup_button=QPushButton('▣     Sauvegardes USB'); self.backup_button.setObjectName('navButton'); self.backup_button.setMinimumHeight(47); self.backup_button.setVisible('settings.manage' in permissions); self.backup_button.clicked.connect(self.open_backup_restore); side.addWidget(self.backup_button)
             settings=QPushButton('⚙     Paramètres'); settings.setObjectName('navButton'); settings.setEnabled(False); settings.setMinimumHeight(47); side.addWidget(settings)
         except Exception:
             self.accounts_button.setVisible(False)
@@ -95,5 +96,10 @@ class MainWindow(QMainWindow):
     def open_data_import(self):
         from app.ui.data_import_dialog import DataImportDialog
         dialog=DataImportDialog(self.database_path,self.current_user,self)
+        if dialog.exec_():
+            self.refresh_dashboard()
+    def open_backup_restore(self):
+        from app.ui.backup_restore_dialog import BackupRestoreDialog
+        dialog=BackupRestoreDialog(self.database_path,self)
         if dialog.exec_():
             self.refresh_dashboard()
