@@ -245,6 +245,15 @@ def suggest_mapping(headers: Iterable[str]) -> dict[str, str]:
         "usual_residence": {"adresse", "residence", "domicile", "usual residence"},
         "file_reference": {"reference dossier", "numero dossier", "n dossier", "dossier penal", "file reference"},
         "opened_at": {"date ouverture", "date du dossier", "date ouverture dossier", "opened at"},
+        "case_number": {"numero affaire", "n affaire", "numero dossier judiciaire", "reference judiciaire", "case number"},
+        "jurisdiction_name": {"juridiction", "tribunal", "court", "jurisdiction"},
+        "jurisdiction_level": {"niveau juridiction", "degre juridiction", "jurisdiction level"},
+        "office_name": {"office", "parquet", "greffe", "chambre", "office name"},
+        "prosecutor_or_judge_reference": {"magistrat", "juge", "officier du ministere public", "omp", "prosecutor judge reference"},
+        "offence_description_as_received": {"infraction", "faits reproches", "qualification", "offence"},
+        "local_file_reference": {"numero ecrou", "n ecrou", "reference dossier penal", "reference dossier", "penal file reference"},
+        "procedural_role": {"qualite", "role procedural", "qualite procedurale", "procedural role"},
+        "valid_from": {"date rattachement", "date entree en cause", "date debut role", "valid from"},
     }
     normalized = {_norm(str(header)): str(header) for header in headers}
     result = {}
