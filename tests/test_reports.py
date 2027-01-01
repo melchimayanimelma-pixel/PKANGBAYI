@@ -39,6 +39,13 @@ def seed(tmp_path):
                   VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
                (committal,facility,person,penal,title,1,"2026-01-15T09:00:00+01:00",
                 "2026-01-15T09:05:00+01:00","registered","{}","2026-01-15T09:05:00+01:00"))
+    db.execute("""INSERT INTO greffe_operations
+                  (id,operation_type,person_id,penal_file_id,occurred_at,recorded_at,
+                   reference,origin,destination,details,recorded_by)
+                  VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+               (new_id(),"transfer",person,penal,"2026-01-20T10:00:00+01:00",
+                "2026-01-20T10:05:00+01:00","TR-01","Site A","Site B",
+                "Mouvement fictif de test",actor))
     db.commit()
     return db, actor, person, penal, facility
 
@@ -85,5 +92,29 @@ def test_invalid_report_and_date_range_are_rejected(tmp_path):
         with pytest.raises(ReportError):
             build_report(db, actor_id=actor, report_type="admissions",
                          start_date="2027-02-01", end_date="2027-01-01")
+    finally:
+        db.close()
+
+
+def test_expiring_titles_report_respects_date_window(tmp_path):
+    db, actor, *_ = seed(tmp_path)
+    try:
+        report = build_report(db, actor_id=actor, report_type="expiring_titles",
+                              start_date="2027-01-01", end_date="2027-02-28")
+        assert report["count"] == 1
+        assert report["rows"][0][2] == "T-01"
+    finally:
+        db.close()
+
+
+def test_greffe_operations_report_lists_fact_without_changing_status(tmp_path):
+    db, actor, *_ = seed(tmp_path)
+    try:
+        report = build_report(db, actor_id=actor, report_type="greffe_operations",
+                              start_date="2026-01-01", end_date="2026-01-31")
+        assert report["count"] == 1
+        assert report["rows"][0][1] == "transfer"
+        assert report["rows"][0][6:8] == ("Site A", "Site B")
+        assert db.execute("SELECT file_state FROM penal_files").fetchone()[0] == "active"
     finally:
         db.close()
