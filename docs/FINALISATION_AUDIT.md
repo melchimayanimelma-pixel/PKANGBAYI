@@ -124,3 +124,12 @@ Le dernier installateur est une version de développement, pas une version final
 - Les nouvelles affaires portent l'état `imported_unverified`. Aucune décision, aucun titre, aucune admission, aucun écrou ni aucune libération n'est inféré.
 - Cinq tests de régression supplémentaires ont été ajoutés après la baseline de 53 tests : refus sans permission, rollback après une ligne tardive invalide, non-écrasement d'une affaire existante, isolation entre établissements et réimport idempotent. Leur résultat reste en attente de la CI du HEAD courant.
 - Limite : pas de test d'acceptation avec une véritable base Access d'un établissement, ni validation juridique de la signification des champs historiques.
+
+
+## 9. Mise à jour — matrice de compatibilité Windows multiversion
+
+Le cahier des charges a été élargi : PKANGBAYI vise Windows 10 x64 (à partir de 1607) et Windows 11 x64, et ne doit plus être décrit comme limité à Windows 10 1607. Windows 7 et Windows 8.1 restent à évaluer et ne sont pas annoncés comme compatibles.
+
+Le commit de départ `561a0335405ccee9b5c958ac24534d2a40a13ac8` disposait d'une CI sur `windows-latest` et d'un packaging testé sur un runner Windows. Ces résultats ne démontrent pas le fonctionnement sur toutes les versions clientes de Windows. Une matrice CI Windows Server 2022/2025 et une matrice d'essais clients sont ajoutées séparément. Voir `docs/WINDOWS_COMPATIBILITY.md`.
+
+Le HEAD de ce rapport doit être actualisé après validation des workflows déclenchés par le commit qui introduit cette matrice.

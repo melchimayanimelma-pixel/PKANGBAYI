@@ -1,4 +1,4 @@
-name: PKANGBAYI - Windows 1607 Qt5 build
+name: PKANGBAYI — packaging Windows Qt5
 
 on:
   push:
@@ -36,7 +36,7 @@ jobs:
         run: |
           $matches = Get-ChildItem -Path app,main.py -Recurse -File -Filter *.py | Select-String -Pattern 'PySide6|shiboken6'
           if ($matches) { $matches | ForEach-Object { Write-Host $_.Line }; throw "Des imports Qt 6 subsistent dans le code source." }
-      - name: Construire PKANGBAYI pour Windows 1607 avec Qt 5
+      - name: Construire PKANGBAYI x64 avec Qt 5 (cible Windows historique)
         run: pyinstaller --noconfirm --clean --onedir --windowed --name PKANGBAYI --collect-all PySide2 --collect-all shiboken2 --add-data "app/database/migrations;app/database/migrations" main.py
       - name: Télécharger le runtime Microsoft Visual C++ x64
         shell: pwsh
@@ -76,8 +76,9 @@ jobs:
           name: PKANGBAYI 0.1.1 — Compilation ${{ github.run_number }}
           body: |
             Version de développement PKANGBAYI 0.1.1.
-            Compatible avec la cible Windows 10 version 1607.
-            Installateur testé automatiquement dans GitHub Actions.
+            Cible de compatibilité : Windows 10 (versions 1607 et ultérieures) et Windows 11 x64, sous réserve de validation sur chaque version.
+            Le test d'installation et de démarrage Qt est effectué sur le runner Windows indiqué par ce workflow ; il ne constitue pas à lui seul un test sur toutes les versions de Windows.
+            La matrice des environnements CI et les limites de validation sont documentées dans docs/WINDOWS_COMPATIBILITY.md.
           prerelease: true
           files: dist-installer/PKANGBAYI-Setup-0.1.1.exe
         env:

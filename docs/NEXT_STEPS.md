@@ -30,3 +30,11 @@ Mise à jour : 1er janvier 2027. Branche de travail : `develop`.
 
 ## Règles
 Ne jamais utiliser de vraies données de détenus dans les tests. Ne jamais modifier les fichiers sources. Ne jamais automatiser une décision judiciaire ou administrative. Ne jamais supprimer des données ou sauvegardes sans procédure vérifiée.
+
+
+## Nouvelle priorité — compatibilité Windows multiversion
+- Ne plus présenter Windows 10 version 1607 comme unique cible.
+- Valider la suite automatisée sur les runners Windows Server 2022 et 2025.
+- Organiser les essais sur des versions clientes représentatives de Windows 10 (1607, 1809, 22H2) et Windows 11 ; consigner les builds réellement testés.
+- Garder Windows 7 et Windows 8.1 hors des versions officiellement prises en charge tant que leur compatibilité et la sécurité des dépendances ne sont pas démontrées.
+- Réviser le workflow de packaging et les notes de release pour ne pas annoncer une compatibilité physique non testée.

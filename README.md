@@ -36,9 +36,13 @@ Le dépôt contient maintenant :
 - [Architecture](docs/ARCHITECTURE.md)
 - [Matrice juridique](docs/LEGAL_MATRIX.md)
 
+## Compatibilité Windows
+
+PKANGBAYI vise les éditions 64 bits de Windows 10 (à partir de la version 1607) et Windows 11. La compatibilité avec chaque version doit être confirmée par les essais décrits dans [la matrice de compatibilité Windows](docs/WINDOWS_COMPATIBILITY.md). Les tests CI sur Windows Server 2022 et 2025 ne remplacent pas les essais sur les éditions clientes Windows 10/11. Windows 7 et Windows 8.1 ne sont pas annoncés comme compatibles à ce stade.
+
 ## Environnement technique
 
-Python 3.10, PySide2/Qt5, SQLite, SQLAlchemy, Argon2, Cryptography, openpyxl, xlrd, pyodbc, Pytest, PyInstaller et Inno Setup. La cible annoncée est Windows 10 version 1607 ; une validation sur des postes représentatifs reste nécessaire.
+Python 3.10, PySide2/Qt5, SQLite, SQLAlchemy, Argon2, Cryptography, openpyxl, xlrd, pyodbc, Pytest, PyInstaller et Inno Setup. Le programme est distribué en x64 ; les besoins en pilotes Access ODBC/ACE sont distincts de la compatibilité générale de l'application.
 
 ## Confidentialité
 
