@@ -118,3 +118,17 @@ Pour chaque étape, consigner :
 - Tests ajoutés : `tests/test_secure_document_storage.py` et test de changement obligatoire de mot de passe.
 - Les runs CI/build les plus récents se terminent avec des jobs sans étapes exécutées (`steps: []`). Le code n'a donc pas encore été validé par les runners Windows ; aucun APK/EXE ne doit être annoncé comme prêt.
 - Point de vigilance avant le module de sauvegarde : une clé DPAPI liée au profil Windows n'est pas automatiquement récupérable sur un autre compte Windows ou après réinstallation. Prévoir un mécanisme de récupération chiffré et testé.
+
+
+## Importation judiciaire historique et renforcement des tests — 1er janvier 2027
+
+- Ajout du service `validate_judicial_case_rows` / `import_judicial_case_rows` et de l'écran `app/ui/judicial_case_import_dialog.py`.
+- Ajout de la permission `judicial_case.import` pour les rôles greffier et greffier principal.
+- Rattachement par référence exacte de dossier individuel ; aucune recherche approximative par nom.
+- Conservation des colonnes source non mappées et de l'historique de chaque ligne ; doublons ignorés ; rollback de l'ensemble du lot si une référence est inconnue.
+- Les affaires importées restent `imported_unverified` et aucun titre, décision, écrou, admission ou libération n'est créé.
+- Corrections des alias de date de rattachement et des attentes de migration dans les tests de schéma.
+- CI Windows du commit `991e34951188742c7e1fd8f3db02bb42a2ff6b8e` : 53 tests passés ; build Windows Qt5 et installation silencieuse sur runner réussis.
+- Trois tests de régression supplémentaires ont ensuite été ajoutés : refus sans permission, rollback après une ligne tardive invalide, et non-écrasement d'une affaire existante. Leur résultat doit être confirmé par la CI du commit qui les contient.
+- Documentation ajoutée : `docs/IMPORT_AFFAIRES_JUDICIAIRES.md`; audit et feuille de route actualisés.
+- Limites : pas encore d'essai physique sur Windows 10 version 1607, de validation juridique des archives, ni de test avec un fichier Access réel représentatif.
