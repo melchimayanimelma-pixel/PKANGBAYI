@@ -298,3 +298,103 @@ def test_one_historical_case_can_be_linked_to_two_exact_person_files(tmp_path):
         assert linked == {first_person, second_person}
     finally:
         db.close()
+
+
+
+def test_judicial_import_rejects_user_without_permission(tmp_path):
+    db, facility_id, user_id = _database(tmp_path)
+    try:
+        db.execute(
+            """DELETE FROM role_permissions
+               WHERE role_id=(SELECT role_id FROM user_roles WHERE user_id=?)
+                 AND permission_id=(SELECT id FROM permissions WHERE permission_code='judicial_case.import')""",
+            (user_id,),
+        )
+        rows = validate_judicial_case_rows(
+            [{"Affaire": "TGI/2021/01", "Tribunal": "TGI", "N° écrou": "REG-2020-0042",
+              "Qualité": "Prévenu", "Date rattachement": "02/03/2020"}],
+            {"case_number": "Affaire", "jurisdiction_name": "Tribunal",
+             "local_file_reference": "N° écrou", "procedural_role": "Qualité",
+             "valid_from": "Date rattachement"},
+        )
+        with pytest.raises(DataImportError):
+            import_judicial_case_rows(
+                db, facility_id=facility_id, actor_id=user_id,
+                reason="Test permission", source_name="archives.csv", rows=rows,
+            )
+        assert db.execute("SELECT COUNT(*) FROM judicial_cases").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM import_batches").fetchone()[0] == 0
+    finally:
+        db.close()
+
+
+def test_judicial_import_rolls_back_entire_batch_after_later_unknown_reference(tmp_path):
+    db, facility_id, user_id = _database(tmp_path)
+    try:
+        _judicial_case_fixture(db, facility_id, user_id)
+        rows = validate_judicial_case_rows(
+            [
+                {"Affaire": "TGI/2021/02", "Tribunal": "TGI", "N° écrou": "REG-2020-0042",
+                 "Qualité": "Prévenu", "Date rattachement": "02/03/2020"},
+                {"Affaire": "TGI/2021/03", "Tribunal": "TGI", "N° écrou": "ABSENT",
+                 "Qualité": "Prévenu", "Date rattachement": "03/03/2020"},
+            ],
+            {"case_number": "Affaire", "jurisdiction_name": "Tribunal",
+             "local_file_reference": "N° écrou", "procedural_role": "Qualité",
+             "valid_from": "Date rattachement"},
+        )
+        with pytest.raises(DataImportError, match="référence de dossier inconnue"):
+            import_judicial_case_rows(
+                db, facility_id=facility_id, actor_id=user_id,
+                reason="Test rollback intégral", source_name="archives.csv", rows=rows,
+            )
+        assert db.execute("SELECT COUNT(*) FROM judicial_cases").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM person_cases").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM import_batches").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM import_batch_rows").fetchone()[0] == 0
+    finally:
+        db.close()
+
+
+def test_judicial_import_does_not_overwrite_existing_case_metadata(tmp_path):
+    db, facility_id, user_id = _database(tmp_path)
+    try:
+        person_id, _ = _judicial_case_fixture(db, facility_id, user_id)
+        case_id = new_id()
+        db.execute(
+            """INSERT INTO judicial_cases
+               (id,case_number,jurisdiction_name,jurisdiction_level,office_name,
+                prosecutor_or_judge_reference,offence_description_as_received,
+                case_state,opened_at,created_at)
+               VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            (case_id, "TGI/2020/42", "Tribunal de grande instance", "national",
+             "Chambre A", "Référence déjà vérifiée", "Description conservée",
+             "open", "2020-01-01", "2020-01-01"),
+        )
+        rows = validate_judicial_case_rows(
+            [{"Affaire": "TGI/2020/42", "Tribunal": "Tribunal de grande instance",
+              "Bureau": "Chambre A", "N° écrou": "REG-2020-0042",
+              "Qualité": "Prévenu", "Date rattachement": "02/03/2020",
+              "Magistrat": "Nouvelle valeur non substituable"}],
+            {"case_number": "Affaire", "jurisdiction_name": "Tribunal",
+             "office_name": "Bureau", "local_file_reference": "N° écrou",
+             "procedural_role": "Qualité", "valid_from": "Date rattachement",
+             "prosecutor_or_judge_reference": "Magistrat"},
+        )
+        result = import_judicial_case_rows(
+            db, facility_id=facility_id, actor_id=user_id,
+            reason="Test conservation des données existantes",
+            source_name="archives.csv", rows=rows,
+        )
+        assert result["imported"] == 1
+        saved = db.execute(
+            "SELECT prosecutor_or_judge_reference, offence_description_as_received, case_state FROM judicial_cases WHERE id=?",
+            (case_id,),
+        ).fetchone()
+        assert saved["prosecutor_or_judge_reference"] == "Référence déjà vérifiée"
+        assert saved["offence_description_as_received"] == "Description conservée"
+        assert saved["case_state"] == "open"
+        assert db.execute("SELECT COUNT(*) FROM judicial_cases").fetchone()[0] == 1
+        assert db.execute("SELECT person_id FROM person_cases").fetchone()[0] == person_id
+    finally:
+        db.close()
