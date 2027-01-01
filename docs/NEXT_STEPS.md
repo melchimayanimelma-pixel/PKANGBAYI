@@ -47,3 +47,7 @@ Ne jamais utiliser de vraies données de détenus dans les tests. Ne jamais modi
 - Le mouvement n'entraîne aucune modification automatique de l'établissement, du registre, du titre ou du statut de la personne. L'archive ne supprime aucun fichier.
 - Tests automatisés dédiés ajoutés ; leur résultat doit être confirmé sur le nouveau HEAD.
 - Priorités suivantes : tests réels Excel/Access avec ACE disponible et absent, sauvegarde/restauration DPAPI inter-profil, rapports/impressions, et tests UI bout en bout.
+
+
+## Protection du registre
+- Les opérations du greffe sont protégées contre UPDATE et DELETE par des déclencheurs SQLite ; une correction doit être un nouvel événement explicatif, pas une réécriture de l'historique.

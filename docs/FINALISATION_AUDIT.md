@@ -147,3 +147,10 @@ Le HEAD de ce rapport doit être actualisé après validation des workflows déc
 - Tests ajoutés pour le transfert sans changement de statut, l'incident, le classement sans suppression, les permissions, les dates et le rollback.
 - Ces fonctions constituent un registre de traçabilité ; leur conformité aux formulaires et procédures officielles doit encore être validée par le responsable juridique de l'établissement.
 - Le test physique sur poste Windows et la CI du commit introduisant ces changements restent à confirmer.
+
+
+## 11. Protection append-only du registre des opérations
+
+- Migration 0006 : ajout de déclencheurs SQLite qui interdisent la modification et la suppression directe des opérations de mouvement, incident et classement.
+- Test de non-régression ajouté : toute tentative UPDATE/DELETE doit être rejetée par SQLite.
+- Une correction future devra utiliser une procédure explicite d'annulation/correction par nouvel événement, et non modifier l'historique initial.

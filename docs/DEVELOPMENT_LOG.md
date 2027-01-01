@@ -143,3 +143,9 @@ Pour chaque étape, consigner :
 - Les transferts n'altèrent aucun état de détention ou établissement ; les archives n'effacent ni ne déplacent automatiquement des documents.
 - Tests ajoutés dans tests/test_greffe_operations.py ; version de schéma attendue portée à 5.
 - Résultats CI à attendre avant de considérer le lot validé.
+
+
+## Immutabilité du registre des opérations — 1er janvier 2027
+- Migration 0006 : les enregistrements de mouvements, incidents et classements sont append-only au niveau SQLite.
+- Ajout d'un test qui vérifie le refus des opérations UPDATE et DELETE.
+- Version de schéma portée à 6 ; CI du commit à confirmer.

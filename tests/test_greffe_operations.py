@@ -1,3 +1,5 @@
+import sqlite3
+
 import pytest
 
 from app.database import initialize_database, open_database
