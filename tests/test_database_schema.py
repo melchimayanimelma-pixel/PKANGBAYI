@@ -67,7 +67,7 @@ def test_initialization_is_idempotent(tmp_path):
     initialize_database(database)
     connection = open_database(database)
     try:
-        assert {row["version"] for row in connection.execute("SELECT version FROM schema_migrations")} == {1, 2, 3, 4, 5, 6}
+        assert {row["version"] for row in connection.execute("SELECT version FROM schema_migrations")} == {1, 2, 3, 4, 5, 6, 7}
     finally:
         connection.close()
 
