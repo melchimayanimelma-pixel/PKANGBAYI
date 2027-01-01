@@ -8,6 +8,9 @@ from PySide2.QtWidgets import (
     QHeaderView, QFrame
 )
 from PySide2.QtCore import QDate
+from PySide2.QtGui import QTextDocument
+from PySide2.QtPrintSupport import QPrinter, QPrintDialog
+from html import escape
 from app.database import open_database
 from app.services.reports import build_report, ReportError
 
@@ -68,6 +71,9 @@ class ReportsDialog(QDialog):
         root.addWidget(self.table, 1)
         footer = QHBoxLayout()
         self.count = QLabel("Choisissez un rapport puis cliquez sur Générer.")
+        self.print_button = QPushButton("Imprimer")
+        self.print_button.setEnabled(False)
+        self.print_button.clicked.connect(self.print_report)
         self.export = QPushButton("Exporter en CSV")
         self.export.setEnabled(False)
         self.export.clicked.connect(self.export_csv)
@@ -75,6 +81,7 @@ class ReportsDialog(QDialog):
         close.clicked.connect(self.accept)
         footer.addWidget(self.count)
         footer.addStretch()
+        footer.addWidget(self.print_button)
         footer.addWidget(self.export)
         footer.addWidget(close)
         root.addLayout(footer)
@@ -115,6 +122,37 @@ class ReportsDialog(QDialog):
                                    QTableWidgetItem("" if value is None else str(value)))
         self.count.setText(f"{self.report['title']} — {len(rows)} ligne(s).")
         self.export.setEnabled(True)
+        self.print_button.setEnabled(True)
+
+    @staticmethod
+    def report_html(report):
+        headers = "".join(f"<th>{escape(str(value))}</th>" for value in report["headers"])
+        body = "".join(
+            "<tr>" + "".join(f"<td>{escape('' if value is None else str(value))}</td>" for value in row) + "</tr>"
+            for row in report["rows"]
+        )
+        period = " — ".join(value for value in (report.get("start_date"), report.get("end_date")) if value)
+        return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+        body{{font-family:Arial,sans-serif;color:#17243a;font-size:10pt}}
+        h1{{color:#173b66;font-size:18pt}}p{{color:#52647d}}
+        table{{border-collapse:collapse;width:100%}}th{{background:#eaf0f7;text-align:left}}
+        th,td{{border:1px solid #cbd5e1;padding:6px;vertical-align:top}}
+        tr:nth-child(even){{background:#f7f9fc}}
+        </style></head><body><h1>PKANGBAYI — {escape(report["title"])}</h1>
+        <p>{escape(period)} | {report["count"]} ligne(s). Document de consultation du greffe.</p>
+        <table><thead><tr>{headers}</tr></thead><tbody>{body}</tbody></table></body></html>"""
+
+    def print_report(self):
+        if not self.report:
+            return
+        printer = QPrinter(QPrinter.HighResolution)
+        printer.setDocName("PKANGBAYI - " + self.report["title"])
+        dialog = QPrintDialog(printer, self)
+        if dialog.exec_() != QPrintDialog.Accepted:
+            return
+        document = QTextDocument(self)
+        document.setHtml(self.report_html(self.report))
+        document.print_(printer)
 
     @staticmethod
     def _safe_csv_cell(value):

@@ -126,3 +126,15 @@ def test_csv_export_cells_neutralize_spreadsheet_formulas():
     assert ReportsDialog._safe_csv_cell("  +1+1").startswith("'")
     assert ReportsDialog._safe_csv_cell("Nom normal") == "Nom normal"
     assert ReportsDialog._safe_csv_cell(None) == ""
+
+
+def test_print_html_escapes_untrusted_report_values():
+    from app.ui.reports_dialog import ReportsDialog
+    report = {"title": "<script>alert(1)</script>", "headers": ["Nom"],
+              "rows": [("<img src=x onerror=alert(1)>",)], "count": 1,
+              "start_date": None, "end_date": None}
+    html = ReportsDialog.report_html(report)
+    assert "<script>" not in html
+    assert "<img" not in html
+    assert "&lt;script&gt;" in html
+    assert "&lt;img" in html
