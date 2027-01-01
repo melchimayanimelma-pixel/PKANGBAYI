@@ -129,6 +129,6 @@ Pour chaque étape, consigner :
 - Les affaires importées restent `imported_unverified` et aucun titre, décision, écrou, admission ou libération n'est créé.
 - Corrections des alias de date de rattachement et des attentes de migration dans les tests de schéma.
 - CI Windows du commit `991e34951188742c7e1fd8f3db02bb42a2ff6b8e` : 53 tests passés ; build Windows Qt5 et installation silencieuse sur runner réussis.
-- Trois tests de régression supplémentaires ont ensuite été ajoutés : refus sans permission, rollback après une ligne tardive invalide, et non-écrasement d'une affaire existante. Leur résultat doit être confirmé par la CI du commit qui les contient.
+- Cinq tests de régression supplémentaires ont ensuite été ajoutés : refus sans permission, rollback après une ligne tardive invalide, non-écrasement d'une affaire existante, isolation stricte entre établissements et réimport idempotent. Leur résultat doit être confirmé par la CI du HEAD courant.
 - Documentation ajoutée : `docs/IMPORT_AFFAIRES_JUDICIAIRES.md`; audit et feuille de route actualisés.
 - Limites : pas encore d'essai physique sur Windows 10 version 1607, de validation juridique des archives, ni de test avec un fichier Access réel représentatif.
