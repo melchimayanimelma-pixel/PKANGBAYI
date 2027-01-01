@@ -33,6 +33,8 @@ Limites non résolues :
 - le pilote Microsoft Access ODBC/ACE doit être installé sur le poste et être de la même architecture que l'application ; il n'est pas livré par PKANGBAYI ;
 - l'importation des affaires judiciaires, décisions, titres, documents source et anciennes inscriptions au registre n'est pas encore implémentée ;
 - les fichiers source contenant des erreurs doivent être corrigés avant confirmation ; l'import n'accepte pas encore un lot partiellement valide avec un rapport ligne par ligne complet ;
+- l'import judiciaire exige les champs obligatoires, lie uniquement par référence exacte du dossier individuel, conserve les colonnes source non mappées, détecte les doublons et annule tout le lot si une référence est inconnue ;
+- les affaires importées sont marquées `imported_unverified` ; aucun titre, décision, admission, écrou ou libération n'est créé automatiquement ;
 - les tests CI valident les règles d'import et la base, mais pas encore une vraie base Access/Excel métier fournie par un établissement.
 
 L'import d'une personne ne vaut jamais validation de sa situation judiciaire ou admission légale. Aucun titre, statut confirmé ou numéro d'écrou n'est créé automatiquement.
@@ -57,8 +59,8 @@ Ne perds jamais le mot de passe de sauvegarde : il n'est pas récupérable par l
 
 ## 4. Vérifications CI disponibles
 
-- Commit `1f1c9d0dd43c06649422313341a44bf7d20b3be1` : workflow CI Windows réussi (run `52956454981`).
-- Même commit : workflow de compilation Windows Qt 5 réussi (run `52956454969`). Le workflow a exécuté les tests, construit l'application et l'installateur, installé silencieusement ce dernier sur le runner Windows, puis vérifié le chargement de `QApplication` et `QWidget` (`OK Qt 5.15.2 QApplication QWidget`).
+- Commit `991e34951188742c7e1fd8f3db02bb42a2ff6b8e` : workflow CI Windows réussi (run `52980519952`), avec **53 tests passés**.
+- Même commit : workflow de compilation Windows Qt 5 réussi (run `52980519924`). Le workflow a exécuté les tests, construit l'application et l'installateur, installé silencieusement ce dernier sur le runner Windows, puis vérifié le chargement de `QApplication` et `QWidget` (`OK Qt 5.15.2 QApplication QWidget`).
 - Installateur publié par ce workflow : version de développement `pkangbayi-build-0.1.1-106`, fichier `PKANGBAYI-Setup-0.1.1.exe` (130 289 108 octets). Cette vérification a été faite sur un runner Windows GitHub ; elle ne prouve pas à elle seule le fonctionnement sur un poste réel Windows 10 version 1607.
 - Les workflows démontrent le succès des tests automatisés et du test d'installation/chargement Qt. Ils ne remplacent pas les essais fonctionnels métier, la validation juridique, ni les essais DPAPI/USB sur matériel réel.
 
@@ -72,7 +74,7 @@ Le dernier installateur est une version de développement, pas une version final
 4. Tester sauvegarde/restauration réelle Windows DPAPI sur un autre compte/profil et un autre ordinateur autorisé ; tester coupure, intégrité, volumes importants et retour arrière.
 5. Compléter l'ouverture/consultation des documents, politique d'archivage et suppression contrôlée conforme aux règles de conservation.
 6. Compléter les rapports, impressions réglementaires, correspondances, transferts et archives après validation juridique.
-7. Ajouter tests UI/flux de bout en bout et tests de permissions pour tous les écrans.
+7. Étendre les tests UI/flux de bout en bout et les tests de permissions à tous les écrans. La CI actuelle ne prouve pas encore les interactions réelles de l'interface.
 8. Tester installation propre, mise à niveau, données préexistantes et fonctionnement réel sur Windows 10 version 1607.
 9. Publier une version de développement après validation du build ; ne déclarer une version finale qu'après les essais métier, juridiques, DPAPI/USB et Windows 10 version 1607.
 
@@ -93,3 +95,17 @@ Le dernier installateur est une version de développement, pas une version final
 - Ne jamais déclencher automatiquement une libération ou une autre décision judiciaire/administrative.
 - Ne jamais supprimer une base ou sauvegarde existante sans procédure vérifiée.
 - Toute fonction non testée doit rester explicitement marquée comme non vérifiée.
+
+
+## 8. Importation des affaires judiciaires historiques — 1er janvier 2027
+
+- Ajout de `app/ui/judicial_case_import_dialog.py` et intégration à l'espace du greffe, visible selon la permission `judicial_case.import`.
+- Le lecteur accepte les mêmes sources tabulaires que l'import existant : Excel, CSV et Access en lecture seule, sous réserve des pilotes nécessaires.
+- Le rattachement d'une ligne à une personne est effectué uniquement par référence exacte du dossier individuel dans l'établissement choisi. Aucun rapprochement approximatif par nom n'est effectué.
+- Les champs obligatoires sont : référence de l'affaire, juridiction, référence exacte du dossier individuel, qualité procédurale et date de rattachement.
+- Les valeurs source et colonnes non mappées sont conservées dans le journal du lot. Les affaires déjà existantes ne sont pas écrasées.
+- Les doublons de rattachement sont ignorés. Une référence individuelle inconnue annule toute la transaction.
+- Les nouvelles affaires portent l'état `imported_unverified`. Aucune décision, aucun titre, aucune admission, aucun écrou ni aucune libération ne sont inférés.
+- Tests de régression ajoutés : refus sans permission, rollback intégral lorsqu'une ligne tardive est invalide, conservation des métadonnées d'une affaire existante, rattachement d'une même affaire à plusieurs dossiers, préservation de la source et absence de création de titres/décisions/écrous.
+- Résultat CI au commit `991e34951188742c7e1fd8f3db02bb42a2ff6b8e` : 53 tests passés. Les trois tests ajoutés après ce commit doivent être confirmés par la prochaine exécution CI.
+- Limite : pas de test d'acceptation avec une véritable base Access d'un établissement, ni validation juridique de la signification des champs historiques.
