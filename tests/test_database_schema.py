@@ -96,8 +96,8 @@ def test_failed_migration_is_rolled_back_atomically(tmp_path, monkeypatch):
     migrations = tmp_path / "migrations"
     migrations.mkdir()
     (migrations / "0001_broken.sql").write_text(
-        "CREATE TABLE should_rollback (id INTEGER PRIMARY KEY);\\n"
-        "INSERT INTO table_that_does_not_exist(id) VALUES (1);\\n",
+        "CREATE TABLE should_rollback (id INTEGER PRIMARY KEY);" + chr(10)
+        + "INSERT INTO table_that_does_not_exist(id) VALUES (1);",
         encoding="utf-8",
     )
     monkeypatch.setattr(database_connection, "MIGRATIONS_DIR", migrations)
