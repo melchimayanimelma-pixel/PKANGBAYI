@@ -88,3 +88,48 @@ def test_audit_events_cannot_be_updated_or_deleted(tmp_path):
             connection.execute("DELETE FROM audit_events WHERE id = 'audit-1'")
     finally:
         connection.close()
+
+
+def test_failed_migration_is_rolled_back_atomically(tmp_path, monkeypatch):
+    from app.database import connection as database_connection
+
+    migrations = tmp_path / "migrations"
+    migrations.mkdir()
+    (migrations / "0001_broken.sql").write_text(
+        "CREATE TABLE should_rollback (id INTEGER PRIMARY KEY);\\n"
+        "INSERT INTO table_that_does_not_exist(id) VALUES (1);\\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(database_connection, "MIGRATIONS_DIR", migrations)
+    database = tmp_path / "atomic.sqlite3"
+
+    with pytest.raises(sqlite3.OperationalError, match="no such table"):
+        initialize_database(database)
+
+    connection = open_database(database)
+    try:
+        tables = {
+            row["name"]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        versions = {
+            row["version"]
+            for row in connection.execute("SELECT version FROM schema_migrations")
+        }
+        assert "should_rollback" not in tables
+        assert versions == set()
+    finally:
+        connection.close()
+
+
+def test_migration_runner_preserves_foreign_key_enforcement(tmp_path):
+    database = tmp_path / "foreign-keys.sqlite3"
+    initialize_database(database)
+    connection = open_database(database)
+    try:
+        assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+        assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    finally:
+        connection.close()

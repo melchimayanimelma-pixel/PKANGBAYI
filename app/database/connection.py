@@ -23,8 +23,31 @@ def open_database(database_path: str | Path) -> sqlite3.Connection:
     return connection
 
 
+def _execute_migration_script(connection: sqlite3.Connection, script: str) -> None:
+    """Execute a SQL migration statement-by-statement inside the caller's transaction.
+
+    sqlite3.Connection.executescript() implicitly commits a pending transaction.
+    That behavior could leave a partially applied migration when a later statement
+    fails. complete_statement() also keeps multi-line statements and trigger bodies
+    together while preserving the surrounding transaction.
+    """
+    pending: list[str] = []
+    for line in script.splitlines():
+        pending.append(line)
+        candidate = "\n".join(pending)
+        if sqlite3.complete_statement(candidate):
+            statement = candidate.strip()
+            if statement:
+                connection.execute(statement)
+            pending.clear()
+
+    remainder = "\n".join(pending).strip()
+    if remainder:
+        raise sqlite3.OperationalError("Incomplete SQL statement at end of migration")
+
+
 def initialize_database(database_path: str | Path) -> None:
-    """Apply every numbered SQL migration in order, once per database."""
+    """Apply numbered SQL migrations atomically and safely under concurrent startup."""
     connection = open_database(database_path)
     try:
         connection.execute(
@@ -33,24 +56,33 @@ def initialize_database(database_path: str | Path) -> None:
                 applied_at TEXT NOT NULL
             )"""
         )
-        applied = {
-            row["version"]
-            for row in connection.execute("SELECT version FROM schema_migrations")
-        }
         migrations = sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))
         for migration in migrations:
             try:
                 version = int(migration.name.split("_", 1)[0])
             except (ValueError, IndexError):
                 continue
-            if version in applied:
-                continue
-            connection.executescript(migration.read_text(encoding="utf-8"))
-            connection.execute(
-                "INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)",
-                (version, datetime.now(timezone.utc).isoformat()),
-            )
-            applied.add(version)
+
+            # Acquire the write lock before checking the migration version. A second
+            # application instance will re-check after the first one commits.
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                applied = connection.execute(
+                    "SELECT 1 FROM schema_migrations WHERE version = ?",
+                    (version,),
+                ).fetchone()
+                if applied is None:
+                    _execute_migration_script(
+                        connection, migration.read_text(encoding="utf-8")
+                    )
+                    connection.execute(
+                        "INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)",
+                        (version, datetime.now(timezone.utc).isoformat()),
+                    )
+                connection.commit()
+            except Exception:
+                connection.rollback()
+                raise
     finally:
         connection.close()
 
