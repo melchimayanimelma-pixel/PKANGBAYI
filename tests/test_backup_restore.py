@@ -1,3 +1,7 @@
+import os
+
+import pytest
+
 from app.database import initialize_database, open_database
 from app.services.backup_restore import BackupError, create_backup, restore_backup
 
@@ -66,3 +70,35 @@ def test_restore_rejects_wrong_password_without_touching_existing_data(tmp_path)
     except BackupError:
         pass
     assert database.read_bytes() == original
+
+def test_backup_rejects_database_symlink_before_resolving_path(tmp_path):
+    database = tmp_path / "real.sqlite3"
+    initialize_database(database)
+    alias = tmp_path / "alias.sqlite3"
+    try:
+        alias.symlink_to(database)
+    except (OSError, NotImplementedError):
+        pytest.skip("La création de liens symboliques n'est pas autorisée sur cet environnement.")
+    with pytest.raises(BackupError, match="lien symbolique"):
+        create_backup(
+            alias, tmp_path / "vault", tmp_path / "backup.pkb",
+            "MotDePasse-Sauvegarde-2026", key_provider=lambda: b"x" * 32,
+        )
+
+
+@pytest.mark.skipif(os.name != "nt", reason="DPAPI est uniquement disponible sous Windows")
+def test_restore_reprotects_document_key_with_current_windows_profile(tmp_path):
+    from app.services.secure_document_storage import _dpapi_unprotect
+
+    database = tmp_path / "data" / "pkangbayi.sqlite3"
+    vault = tmp_path / "data" / "pkangbayi_documents"
+    initialize_database(database)
+    key = b"p" * 32
+    backup = tmp_path / "usb" / "portable.pkb"
+    create_backup(
+        database, vault, backup, "MotDePasse-Sauvegarde-2027",
+        key_provider=lambda: key,
+    )
+    restore_backup(backup, database, vault, "MotDePasse-Sauvegarde-2027")
+    protected = (vault / "document-key.dpapi").read_bytes()
+    assert _dpapi_unprotect(protected) == key

@@ -33,6 +33,19 @@ class BackupError(ValueError):
     """Backup could not be safely created or restored."""
 
 
+def _resolve_without_symlinks(value: str | Path, label: str) -> Path:
+    """Reject symbolic links in the selected path before resolving it.
+
+    Calling Path.resolve() first would erase evidence that the user selected a
+    symlink, potentially redirecting a backup or restore to an unintended target.
+    """
+    candidate = Path(value).expanduser().absolute()
+    for component in (candidate, *candidate.parents):
+        if component.is_symlink():
+            raise BackupError(f"Le chemin {label} contient un lien symbolique non autorisé.")
+    return candidate.resolve()
+
+
 def _derive(passphrase: str, salt: bytes) -> bytes:
     if not isinstance(passphrase, str) or len(passphrase) < _MIN_PASSPHRASE:
         raise BackupError("Le mot de passe de sauvegarde doit contenir au moins 12 caractères.")
@@ -60,9 +73,9 @@ def create_backup(database_path: str | Path, storage_root: str | Path,
                   destination: str | Path, passphrase: str, *,
                   key_provider=None) -> dict:
     """Create an encrypted, integrity-checked backup without modifying source data."""
-    database = Path(database_path).resolve()
-    vault = Path(storage_root).resolve()
-    target = Path(destination).resolve()
+    database = _resolve_without_symlinks(database_path, "de la base")
+    vault = _resolve_without_symlinks(storage_root, "du coffre documentaire")
+    target = _resolve_without_symlinks(destination, "de destination")
     if not database.is_file() or database.is_symlink():
         raise BackupError("La base locale est introuvable ou non sûre.")
     if target == database or database in target.parents or target == vault or vault in target.parents:
@@ -203,9 +216,9 @@ def restore_backup(backup_path: str | Path, database_path: str | Path,
     Close PKANGBAYI before invoking this operation. Existing targets are moved aside
     and restored if any replacement step fails.
     """
-    backup = Path(backup_path).resolve()
-    database = Path(database_path).resolve()
-    vault = Path(storage_root).resolve()
+    backup = _resolve_without_symlinks(backup_path, "de sauvegarde")
+    database = _resolve_without_symlinks(database_path, "de destination de base")
+    vault = _resolve_without_symlinks(storage_root, "de destination du coffre")
     if database.exists() and database.is_symlink():
         raise BackupError("La base de destination est un lien symbolique non autorisé.")
     if vault.exists() and vault.is_symlink():
