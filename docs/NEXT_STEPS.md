@@ -1,19 +1,19 @@
 # Prochaines étapes — PKANGBAYI
 
-Mise à jour : 31 décembre 2026. Branche de travail : `develop`.
+Mise à jour : 1er janvier 2027. Branche de travail : `develop`.
 
 ## État confirmé
 - Application Windows PySide2/SQLite, authentification locale Argon2 et comptes greffier / greffier principal.
 - Répertoire des personnes, dossiers individuels, registre d'écrou et admission contrôlée.
 - Écrans de consultation des dossiers pénaux, titres et documents ; contrôle documentaire et vérification des titres séparée.
 - Paramètres de l'établissement.
-- Assistant d'importation Excel/CSV/Access et historique, actuellement limité à l'import des personnes et dossiers individuels.
+- Assistant d'importation Excel/CSV/Access et historique pour les personnes/dossiers individuels, plus un écran distinct d'importation des références d'affaires judiciaires avec rattachement par référence exacte.
 - Service et interface de sauvegarde/restauration chiffrées.
-- CI Windows du commit `14bab1b198feb484484990c9f42470b5c79bc8cb` : 37 tests passés. Les modifications ultérieures doivent être revalidées.
+- CI Windows du commit `991e34951188742c7e1fd8f3db02bb42a2ff6b8e` : 53 tests passés ; build et installateur Windows Qt5 réussis. Les commits suivants doivent être revalidés.
 
 ## Priorités restantes
 1. Valider la CI et le build Windows du HEAD actuel.
-2. Réaliser des tests d'import sur .xlsx/.xls/.csv et .mdb/.accdb, y compris pilote Access ACE ; étendre l'import aux affaires, décisions et données historiques de registre.
+2. Tester des fichiers fictifs .xlsx/.xls/.csv et .mdb/.accdb avec les pilotes requis ; étendre ensuite l'import aux décisions et données historiques de registre, sans inférer de statut juridique.
 3. Tester la restauration DPAPI réelle sur un autre compte Windows et un autre poste, avec clé USB, coupure et gros volume.
 4. Compléter les consultations documentaires et le contrôle des permissions sur tous les écrans.
 5. Développer les rapports et impressions réglementaires après confrontation aux formulaires officiels.
@@ -24,7 +24,7 @@ Mise à jour : 31 décembre 2026. Branche de travail : `develop`.
 
 ## Limites explicites
 - L'import Access nécessite le pilote Microsoft Access ODBC/ACE installé sur le poste ; ce pilote n'est pas fourni par l'installateur actuel.
-- L'import actuel ne crée jamais de titres confirmés ou d'admissions à partir de simples lignes Excel/Access.
+- L'import ne crée jamais de titres confirmés ou d'admissions à partir de simples lignes Excel/Access. Les affaires historiques importées restent `imported_unverified`.
 - Les tests de restauration utilisent des clés injectées et ne remplacent pas un test DPAPI réel sur un autre profil Windows.
 - Les modules qui ne sont pas encore testés sur un vrai poste restent non certifiés.
 
