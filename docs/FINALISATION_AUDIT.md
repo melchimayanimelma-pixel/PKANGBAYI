@@ -1,8 +1,8 @@
 # Audit de finalisation — PKANGBAYI
 
-Mise à jour : 31 décembre 2026
+Mise à jour : 1er janvier 2027
 Branche : `develop`
-HEAD observé lors de la mise à jour : `1f1c9d0dd43c06649422313341a44bf7d20b3be1`
+HEAD de référence lors de cette révision : `81b26cbbc1101e95c933f0ec20e4990ca42b0593`
 
 Ce rapport distingue le code présent des fonctions effectivement testées. Il ne constitue pas une certification juridique ou de sécurité.
 
@@ -14,7 +14,9 @@ Ce rapport distingue le code présent des fonctions effectivement testées. Il n
 - Flux métier d'admission contrôlé : titre confirmé, document source vérifié, autorité d'admission consignée, transaction et audit.
 - Services de documents chiffrés AES-GCM avec clé protégée par DPAPI.
 - Écrans de gestion des titres, vérification et consultation des documents, dossiers pénaux, index documentaire et paramètres d'établissement.
-- Le chargement des métadonnées dans l'écran Documents est désormais conditionné par les permissions `document.view` ou `document.verify`; la sélection des personnes à rattacher est chargée uniquement pour `document.register`. Les contrôles de l'interface suivent ces permissions. Ce contrôle d'interface ne remplace pas une revue complète des permissions de tous les services.
+- Le chargement des métadonnées dans l'écran Documents est conditionné par les permissions `document.view` ou `document.verify`; la sélection des personnes à rattacher est chargée uniquement pour `document.register`.
+- Les documents médicaux disposent de permissions distinctes d'enregistrement, consultation et vérification ; les services appliquent ces contrôles, pas seulement l'interface.
+- Un écran dédié permet d'importer des références d'affaires judiciaires historiques.
 - Échéances/alertes et journal de traçabilité.
 
 ## 2. Importation Excel / CSV / Access — état réel
@@ -31,7 +33,7 @@ Présent dans le code :
 
 Limites non résolues :
 - le pilote Microsoft Access ODBC/ACE doit être installé sur le poste et être de la même architecture que l'application ; il n'est pas livré par PKANGBAYI ;
-- l'importation des affaires judiciaires, décisions, titres, documents source et anciennes inscriptions au registre n'est pas encore implémentée ;
+- l'importation des affaires judiciaires historiques et leur rattachement exact aux dossiers individuels est implémentée ; les décisions, titres, documents source et anciennes inscriptions au registre restent à traiter séparément ;
 - les fichiers source contenant des erreurs doivent être corrigés avant confirmation ; l'import n'accepte pas encore un lot partiellement valide avec un rapport ligne par ligne complet ;
 - l'import judiciaire exige les champs obligatoires, lie uniquement par référence exacte du dossier individuel, conserve les colonnes source non mappées, détecte les doublons et annule tout le lot si une référence est inconnue ;
 - les affaires importées sont marquées `imported_unverified` ; aucun titre, décision, admission, écrou ou libération n'est créé automatiquement ;
@@ -108,4 +110,17 @@ Le dernier installateur est une version de développement, pas une version final
 - Les nouvelles affaires portent l'état `imported_unverified`. Aucune décision, aucun titre, aucune admission, aucun écrou ni aucune libération ne sont inférés.
 - Tests de régression ajoutés : refus sans permission, rollback intégral lorsqu'une ligne tardive est invalide, conservation des métadonnées d'une affaire existante, rattachement d'une même affaire à plusieurs dossiers, préservation de la source et absence de création de titres/décisions/écrous.
 - Résultat CI au commit `991e34951188742c7e1fd8f3db02bb42a2ff6b8e` : 53 tests passés. Les trois tests ajoutés après ce commit doivent être confirmés par la prochaine exécution CI.
+- Limite : pas de test d'acceptation avec une véritable base Access d'un établissement, ni validation juridique de la signification des champs historiques.
+
+
+## 8. Importation des affaires judiciaires historiques — 1er janvier 2027
+
+- Ajout de `app/ui/judicial_case_import_dialog.py` et intégration à l'espace du greffe, visible selon la permission `judicial_case.import`.
+- Le lecteur accepte les mêmes sources tabulaires que l'import existant : Excel, CSV et Access en lecture seule, sous réserve des pilotes nécessaires.
+- Le rattachement est effectué uniquement par référence exacte du dossier individuel dans l'établissement sélectionné. Aucun rapprochement approximatif par nom n'est effectué.
+- Champs obligatoires : référence de l'affaire, juridiction, référence exacte du dossier individuel, qualité procédurale et date de rattachement.
+- Les valeurs source et colonnes non mappées sont conservées dans le journal du lot. Les affaires déjà existantes ne sont pas écrasées.
+- Les doublons de rattachement sont ignorés. Une référence individuelle inconnue annule toute la transaction.
+- Les nouvelles affaires portent l'état `imported_unverified`. Aucune décision, aucun titre, aucune admission, aucun écrou ni aucune libération n'est inféré.
+- Cinq tests de régression supplémentaires sont ajoutés après la baseline de 53 tests : refus sans permission, rollback après une ligne tardive invalide, non-écrasement d'une affaire existante, isolation entre établissements et réimport idempotent. Leur résultat reste en attente de la CI du HEAD courant.
 - Limite : pas de test d'acceptation avec une véritable base Access d'un établissement, ni validation juridique de la signification des champs historiques.
