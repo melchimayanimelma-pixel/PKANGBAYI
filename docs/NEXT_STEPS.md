@@ -38,3 +38,12 @@ Ne jamais utiliser de vraies données de détenus dans les tests. Ne jamais modi
 - Organiser les essais sur des versions clientes représentatives de Windows 10 (1607, 1809, 22H2) et Windows 11 ; consigner les builds réellement testés.
 - Garder Windows 7 et Windows 8.1 hors des versions officiellement prises en charge tant que leur compatibilité et la sécurité des dépendances ne sont pas démontrées.
 - Réviser le workflow de packaging et les notes de release pour ne pas annoncer une compatibilité physique non testée.
+
+
+## Nouvelle étape — registre des mouvements, incidents et archives
+- Un registre factuel commun est maintenant ajouté au code : transferts/mouvements, incidents et classements/archives.
+- Chaque inscription exige un dossier existant, une date horodatée avec fuseau, une description et un motif d'audit ; les transferts exigent origine et destination ; le classement exige un emplacement.
+- Les permissions sont contrôlées par les services. Le journal append-only reçoit une empreinte de l'opération.
+- Le mouvement n'entraîne aucune modification automatique de l'établissement, du registre, du titre ou du statut de la personne. L'archive ne supprime aucun fichier.
+- Tests automatisés dédiés ajoutés ; leur résultat doit être confirmé sur le nouveau HEAD.
+- Priorités suivantes : tests réels Excel/Access avec ACE disponible et absent, sauvegarde/restauration DPAPI inter-profil, rapports/impressions, et tests UI bout en bout.

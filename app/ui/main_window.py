@@ -16,8 +16,8 @@ class MainWindow(QMainWindow):
         sidebar=QFrame(); sidebar.setObjectName('sidebar'); sidebar.setFixedWidth(270); side=QVBoxLayout(sidebar); side.setContentsMargins(18,24,18,20); side.setSpacing(7)
         brandrow=QHBoxLayout(); mark=QLabel('P'); mark.setObjectName('brandMark'); brandbox=QVBoxLayout(); brand=QLabel('PKANGBAYI'); brand.setObjectName('brand'); sub=QLabel('ADMINISTRATION PÉNITENTIAIRE'); sub.setObjectName('brandSub'); brandbox.addWidget(brand); brandbox.addWidget(sub); brandrow.addWidget(mark); brandrow.addLayout(brandbox); side.addLayout(brandrow); side.addSpacing(28)
         caption=QLabel('ESPACE DE TRAVAIL'); caption.setObjectName('navCaption'); side.addWidget(caption)
-        nav=[('⌂','Tableau de bord'),('▤',"Registre d'écrou"),('♙','Personnes détenues'),('▣','Dossiers pénaux'),('⚖','Titres de détention'),('▧','Documents'),('◷','Échéances et alertes'),('≡','Journal de traçabilité')]
-        handlers={"Registre d'écrou":self.open_committal_register,"Personnes détenues":self.open_person_directory,"Dossiers pénaux":self.open_penal_files,"Titres de détention":self.open_titles,"Documents":self.open_documents,"Échéances et alertes":self.open_alerts,"Journal de traçabilité":self.open_audit_log}
+        nav=[('⌂','Tableau de bord'),('▤',"Registre d'écrou"),('♙','Personnes détenues'),('▣','Dossiers pénaux'),('⚖','Titres de détention'),('▧','Documents'),('⇄','Mouvements / incidents / archives'),('◷','Échéances et alertes'),('≡','Journal de traçabilité')]
+        handlers={"Registre d'écrou":self.open_committal_register,"Personnes détenues":self.open_person_directory,"Dossiers pénaux":self.open_penal_files,"Titres de détention":self.open_titles,"Documents":self.open_documents,"Mouvements / incidents / archives":self.open_greffe_operations,"Échéances et alertes":self.open_alerts,"Journal de traçabilité":self.open_audit_log}
         self.nav_buttons={}
         for glyph,label in nav:
             b=QPushButton(f'{glyph}     {label}'); b.setObjectName('navActive' if label=='Tableau de bord' else 'navButton'); b.setMinimumHeight(47); b.setCursor(Qt.PointingHandCursor if label=='Tableau de bord' or label in handlers else Qt.ArrowCursor); b.setEnabled(label=='Tableau de bord' or label in handlers)
@@ -86,6 +86,10 @@ class MainWindow(QMainWindow):
     def open_person_directory(self):
         from app.ui.person_directory import open_person_directory
         open_person_directory(self.database_path,self,self.current_user)
+    def open_greffe_operations(self):
+        from app.ui.greffe_operations_dialog import open_greffe_operations
+        open_greffe_operations(self.database_path, self.current_user, self)
+
     def open_alerts(self):
         from app.ui.operational_views import open_alerts
         open_alerts(self.database_path,self)

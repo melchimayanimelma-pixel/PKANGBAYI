@@ -14,6 +14,7 @@ from app.services.security import require_permissions
 _HASHER = PasswordHasher(time_cost=3, memory_cost=65536, parallelism=2)
 GREFFE_PERMISSIONS = {
     "person.view", "person.register", "person.edit", "judicial_case.import", "committal.register",
+    "greffe_operation.view", "greffe_operation.transfer", "greffe_operation.incident", "greffe_operation.archive",
     "committal.view", "detention_title.view", "detention_title.register",
     "document.register", "document.view", "alerts.view", "audit.view"
 }

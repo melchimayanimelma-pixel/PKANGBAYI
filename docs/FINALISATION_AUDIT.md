@@ -133,3 +133,17 @@ Le cahier des charges a été élargi : PKANGBAYI vise Windows 10 x64 (à partir
 Le commit de départ `561a0335405ccee9b5c958ac24534d2a40a13ac8` disposait d'une CI sur `windows-latest` et d'un packaging testé sur un runner Windows. Ces résultats ne démontrent pas le fonctionnement sur toutes les versions clientes de Windows. Une matrice CI Windows Server 2022/2025 et une matrice d'essais clients sont ajoutées séparément. Voir `docs/WINDOWS_COMPATIBILITY.md`.
 
 Le HEAD de ce rapport doit être actualisé après validation des workflows déclenchés par le commit qui introduit cette matrice.
+
+
+## 10. Registre des mouvements, incidents et classements — 1er janvier 2027
+
+- Ajout de la migration 0005_greffe_operations.sql : table greffe_operations, index et permissions dédiées pour consulter/enregistrer mouvements, incidents et classements.
+- Ajout du service app/services/greffe_operations.py : validation des dates avec fuseau, contrôle des permissions en base, vérification du dossier individuel, transaction atomique et événement d'audit append-only.
+- Ajout de l'interface app/ui/greffe_operations_dialog.py et accès depuis la navigation principale.
+- Les mouvements/transferts sont enregistrés comme faits déclarés avec origine, destination, référence et description. Le service ne modifie pas l'établissement, le registre d'écrou, le titre ou le statut de détention.
+- Les incidents sont consignés factuellement sans qualification juridique ni mesure automatique.
+- Les archives sont enregistrées comme références de classement ; aucune suppression, clôture ou destruction de document n'est déclenchée.
+- Les permissions sont accordées aux seuls rôles greffier et greffier principal. Les nouveaux comptes héritent des mêmes permissions via les définitions de rôles.
+- Tests ajoutés pour le transfert sans changement de statut, l'incident, le classement sans suppression, les permissions, les dates et le rollback.
+- Ces fonctions constituent un registre de traçabilité ; leur conformité aux formulaires et procédures officielles doit encore être validée par le responsable juridique de l'établissement.
+- Le test physique sur poste Windows et la CI du commit introduisant ces changements restent à confirmer.

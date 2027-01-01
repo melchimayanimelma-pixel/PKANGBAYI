@@ -132,3 +132,14 @@ Pour chaque étape, consigner :
 - Cinq tests de régression supplémentaires ont ensuite été ajoutés : refus sans permission, rollback après une ligne tardive invalide, non-écrasement d'une affaire existante, isolation stricte entre établissements et réimport idempotent. Leur résultat doit être confirmé par la CI du HEAD courant.
 - Documentation ajoutée : `docs/IMPORT_AFFAIRES_JUDICIAIRES.md`; audit et feuille de route actualisés.
 - Limites : pas encore d'essai physique sur Windows 10 version 1607, de validation juridique des archives, ni de test avec un fichier Access réel représentatif.
+
+
+## Registre des opérations du greffe — 1er janvier 2027
+
+- Ajout de la migration 0005 et des permissions greffe_operation.view, .transfer, .incident, .archive.
+- Ajout du service app/services/greffe_operations.py, de l'interface app/ui/greffe_operations_dialog.py et de l'entrée de navigation.
+- Le registre stocke les événements de mouvement/transfert, incident et classement/archives avec dossier, personne, date, référence, description et auteur.
+- Les services valident les permissions et la cohérence du dossier, utilisent BEGIN IMMEDIATE, et journalisent chaque création.
+- Les transferts n'altèrent aucun état de détention ou établissement ; les archives n'effacent ni ne déplacent automatiquement des documents.
+- Tests ajoutés dans tests/test_greffe_operations.py ; version de schéma attendue portée à 5.
+- Résultats CI à attendre avant de considérer le lot validé.

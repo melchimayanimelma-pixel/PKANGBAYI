@@ -20,7 +20,7 @@ def test_initial_schema_creates_core_tables(tmp_path):
             "import_batches", "import_batch_rows",
         }.issubset(names)
         versions = {row["version"] for row in connection.execute("SELECT version FROM schema_migrations")}
-        assert versions == {1, 2, 3, 4}
+        assert versions == {1, 2, 3, 4, 5}
     finally:
         connection.close()
 
