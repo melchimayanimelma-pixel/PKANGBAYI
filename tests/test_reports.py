@@ -118,3 +118,11 @@ def test_greffe_operations_report_lists_fact_without_changing_status(tmp_path):
         assert db.execute("SELECT file_state FROM penal_files").fetchone()[0] == "active"
     finally:
         db.close()
+
+
+def test_csv_export_cells_neutralize_spreadsheet_formulas():
+    from app.ui.reports_dialog import ReportsDialog
+    assert ReportsDialog._safe_csv_cell("=HYPERLINK('x')").startswith("'=")
+    assert ReportsDialog._safe_csv_cell("  +1+1").startswith("'")
+    assert ReportsDialog._safe_csv_cell("Nom normal") == "Nom normal"
+    assert ReportsDialog._safe_csv_cell(None) == ""

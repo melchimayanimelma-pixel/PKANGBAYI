@@ -38,11 +38,13 @@ class ReportsDialog(QDialog):
         self.start = QDateEdit()
         self.start.setCalendarPopup(True)
         self.start.setDisplayFormat("dd/MM/yyyy")
+        self.start.setMinimumDate(QDate(2000, 1, 1))
         self.start.setSpecialValueText("Sans début")
         self.start.setDate(QDate(2000, 1, 1))
         self.end = QDateEdit()
         self.end.setCalendarPopup(True)
         self.end.setDisplayFormat("dd/MM/yyyy")
+        self.end.setMaximumDate(QDate(7999, 12, 31))
         self.end.setSpecialValueText("Sans fin")
         self.end.setDate(QDate(7999, 12, 31))
         run = QPushButton("Générer")
@@ -114,6 +116,14 @@ class ReportsDialog(QDialog):
         self.count.setText(f"{self.report['title']} — {len(rows)} ligne(s).")
         self.export.setEnabled(True)
 
+    @staticmethod
+    def _safe_csv_cell(value):
+        text = "" if value is None else str(value)
+        # Prevent spreadsheet formula execution when opening exported CSV files.
+        if text.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")):
+            return "'" + text
+        return text
+
     def export_csv(self):
         if not self.report:
             return
@@ -124,7 +134,10 @@ class ReportsDialog(QDialog):
             with open(path, "w", newline="", encoding="utf-8-sig") as stream:
                 writer = csv.writer(stream, delimiter=";")
                 writer.writerow(self.report["headers"])
-                writer.writerows(self.report["rows"])
+                writer.writerows([
+                    [self._safe_csv_cell(value) for value in row]
+                    for row in self.report["rows"]
+                ])
             QMessageBox.information(self, "Export terminé", "Le rapport CSV a été enregistré.")
         except OSError as exc:
             QMessageBox.critical(self, "Erreur d'export", str(exc))
