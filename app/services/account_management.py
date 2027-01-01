@@ -16,7 +16,7 @@ GREFFE_PERMISSIONS = {
     "person.view", "person.register", "person.edit", "judicial_case.import", "committal.register",
     "greffe_operation.view", "greffe_operation.transfer", "greffe_operation.incident", "greffe_operation.archive",
     "committal.view", "detention_title.view", "detention_title.register",
-    "document.register", "document.view", "alerts.view", "audit.view"
+    "document.register", "document.view", "alerts.view", "audit.view", "reports.view"
 }
 ROLE_DEFINITIONS = {
     "greffier": ("Greffier", GREFFE_PERMISSIONS),

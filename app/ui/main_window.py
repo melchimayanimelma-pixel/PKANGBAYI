@@ -16,8 +16,8 @@ class MainWindow(QMainWindow):
         sidebar=QFrame(); sidebar.setObjectName('sidebar'); sidebar.setFixedWidth(270); side=QVBoxLayout(sidebar); side.setContentsMargins(18,24,18,20); side.setSpacing(7)
         brandrow=QHBoxLayout(); mark=QLabel('P'); mark.setObjectName('brandMark'); brandbox=QVBoxLayout(); brand=QLabel('PKANGBAYI'); brand.setObjectName('brand'); sub=QLabel('ADMINISTRATION PÉNITENTIAIRE'); sub.setObjectName('brandSub'); brandbox.addWidget(brand); brandbox.addWidget(sub); brandrow.addWidget(mark); brandrow.addLayout(brandbox); side.addLayout(brandrow); side.addSpacing(28)
         caption=QLabel('ESPACE DE TRAVAIL'); caption.setObjectName('navCaption'); side.addWidget(caption)
-        nav=[('⌂','Tableau de bord'),('▤',"Registre d'écrou"),('♙','Personnes détenues'),('▣','Dossiers pénaux'),('⚖','Titres de détention'),('▧','Documents'),('⇄','Mouvements / incidents / archives'),('◷','Échéances et alertes'),('≡','Journal de traçabilité')]
-        handlers={"Registre d'écrou":self.open_committal_register,"Personnes détenues":self.open_person_directory,"Dossiers pénaux":self.open_penal_files,"Titres de détention":self.open_titles,"Documents":self.open_documents,"Mouvements / incidents / archives":self.open_greffe_operations,"Échéances et alertes":self.open_alerts,"Journal de traçabilité":self.open_audit_log}
+        nav=[('⌂','Tableau de bord'),('▤',"Registre d'écrou"),('♙','Personnes détenues'),('▣','Dossiers pénaux'),('⚖','Titres de détention'),('▧','Documents'),('⇄','Mouvements / incidents / archives'),('◷','Échéances et alertes'),('≡','Journal de traçabilité'),('▥','Rapports du greffe')]
+        handlers={"Registre d'écrou":self.open_committal_register,"Personnes détenues":self.open_person_directory,"Dossiers pénaux":self.open_penal_files,"Titres de détention":self.open_titles,"Documents":self.open_documents,"Mouvements / incidents / archives":self.open_greffe_operations,"Échéances et alertes":self.open_alerts,"Journal de traçabilité":self.open_audit_log,"Rapports du greffe":self.open_reports}
         self.nav_buttons={}
         for glyph,label in nav:
             b=QPushButton(f'{glyph}     {label}'); b.setObjectName('navActive' if label=='Tableau de bord' else 'navButton'); b.setMinimumHeight(47); b.setCursor(Qt.PointingHandCursor if label=='Tableau de bord' or label in handlers else Qt.ArrowCursor); b.setEnabled(label=='Tableau de bord' or label in handlers)
@@ -30,6 +30,7 @@ class MainWindow(QMainWindow):
             from app.services.security import user_permissions
             permissions=user_permissions(db_access,self.current_user.get('id',''))
             self.accounts_button.setVisible('users.manage' in permissions)
+            self.reports_button=self.nav_buttons['Rapports du greffe']; self.reports_button.setVisible('reports.view' in permissions)
             self.import_button=QPushButton('⇧     Importer Excel / Access'); self.import_button.setObjectName('navButton'); self.import_button.setMinimumHeight(47); self.import_button.setVisible('person.register' in permissions); self.import_button.clicked.connect(self.open_data_import); side.addWidget(self.import_button)
             self.import_history_button=QPushButton('▤     Historique importations'); self.import_history_button.setObjectName('navButton'); self.import_history_button.setMinimumHeight(47); self.import_history_button.setVisible('person.register' in permissions); self.import_history_button.clicked.connect(self.open_import_history); side.addWidget(self.import_history_button)
             self.judicial_import_button=QPushButton('⚖     Importer affaires judiciaires'); self.judicial_import_button.setObjectName('navButton'); self.judicial_import_button.setMinimumHeight(47); self.judicial_import_button.setVisible('judicial_case.import' in permissions); self.judicial_import_button.clicked.connect(self.open_judicial_case_import); side.addWidget(self.judicial_import_button)
@@ -129,3 +130,7 @@ class MainWindow(QMainWindow):
     def open_documents(self):
         from app.ui.operational_views import open_documents
         open_documents(self.database_path,self,self.current_user)
+
+    def open_reports(self):
+        from app.ui.reports_dialog import open_reports
+        open_reports(self.database_path, self.current_user, self)
