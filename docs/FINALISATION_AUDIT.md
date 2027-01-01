@@ -63,7 +63,7 @@ Ne perds jamais le mot de passe de sauvegarde : il n'est pas récupérable par l
 
 - Commit `991e34951188742c7e1fd8f3db02bb42a2ff6b8e` : workflow CI Windows réussi (run `52980519952`), avec **53 tests passés**.
 - Même commit : workflow de compilation Windows Qt 5 réussi (run `52980519924`). Le workflow a exécuté les tests, construit l'application et l'installateur, installé silencieusement ce dernier sur le runner Windows, puis vérifié le chargement de `QApplication` et `QWidget` (`OK Qt 5.15.2 QApplication QWidget`).
-- Installateur publié par ce workflow : version de développement `pkangbayi-build-0.1.1-106`, fichier `PKANGBAYI-Setup-0.1.1.exe` (130 289 108 octets). Cette vérification a été faite sur un runner Windows GitHub ; elle ne prouve pas à elle seule le fonctionnement sur un poste réel Windows 10 version 1607.
+- Installateur publié par ce workflow : version de développement `pkangbayi-build-0.1.1-140`, fichier `PKANGBAYI-Setup-0.1.1.exe` (taille à confirmer depuis la page de release). Cette vérification a été faite sur un runner Windows GitHub ; elle ne prouve pas à elle seule le fonctionnement sur un poste réel Windows 10 version 1607.
 - Les workflows démontrent le succès des tests automatisés et du test d'installation/chargement Qt. Ils ne remplacent pas les essais fonctionnels métier, la validation juridique, ni les essais DPAPI/USB sur matériel réel.
 
 Le dernier installateur est une version de développement, pas une version finale certifiée.
@@ -72,7 +72,7 @@ Le dernier installateur est une version de développement, pas une version final
 
 1. Maintenir les workflows verts sur chaque nouveau HEAD et corriger chaque échec.
 2. Tester l'importation avec de vrais fichiers de test fictifs .xlsx, .xls, CSV, .mdb et .accdb, y compris la présence/absence du pilote ACE.
-3. Étendre l'importation aux affaires judiciaires, décisions et données historiques de registre, sans confirmer automatiquement les titres et sans fabriquer les documents source.
+3. Étendre l'importation aux décisions et données historiques de registre, avec pièces source et vérification humaine ; l'import des références d'affaires est déjà présent, mais ne confirme aucune donnée juridique.
 4. Tester sauvegarde/restauration réelle Windows DPAPI sur un autre compte/profil et un autre ordinateur autorisé ; tester coupure, intégrité, volumes importants et retour arrière.
 5. Compléter l'ouverture/consultation des documents, politique d'archivage et suppression contrôlée conforme aux règles de conservation.
 6. Compléter les rapports, impressions réglementaires, correspondances, transferts et archives après validation juridique.
@@ -122,5 +122,5 @@ Le dernier installateur est une version de développement, pas une version final
 - Les valeurs source et colonnes non mappées sont conservées dans le journal du lot. Les affaires déjà existantes ne sont pas écrasées.
 - Les doublons de rattachement sont ignorés. Une référence individuelle inconnue annule toute la transaction.
 - Les nouvelles affaires portent l'état `imported_unverified`. Aucune décision, aucun titre, aucune admission, aucun écrou ni aucune libération n'est inféré.
-- Cinq tests de régression supplémentaires sont ajoutés après la baseline de 53 tests : refus sans permission, rollback après une ligne tardive invalide, non-écrasement d'une affaire existante, isolation entre établissements et réimport idempotent. Leur résultat reste en attente de la CI du HEAD courant.
+- Cinq tests de régression supplémentaires ont été ajoutés après la baseline de 53 tests : refus sans permission, rollback après une ligne tardive invalide, non-écrasement d'une affaire existante, isolation entre établissements et réimport idempotent. Leur résultat reste en attente de la CI du HEAD courant.
 - Limite : pas de test d'acceptation avec une véritable base Access d'un établissement, ni validation juridique de la signification des champs historiques.
