@@ -7,6 +7,7 @@ from app.database.connection import new_id
 from app.services.data_import import (
     DataImportError, import_judicial_case_rows, import_person_rows, suggest_mapping, validate_judicial_case_rows, validate_person_rows,
 )
+from app.services.security import AuthorizationError
 
 
 def _database(tmp_path):
@@ -317,7 +318,7 @@ def test_judicial_import_rejects_user_without_permission(tmp_path):
              "local_file_reference": "N° écrou", "procedural_role": "Qualité",
              "valid_from": "Date rattachement"},
         )
-        with pytest.raises(DataImportError):
+        with pytest.raises(AuthorizationError, match="judicial_case.import"):
             import_judicial_case_rows(
                 db, facility_id=facility_id, actor_id=user_id,
                 reason="Test permission", source_name="archives.csv", rows=rows,
