@@ -398,3 +398,69 @@ def test_judicial_import_does_not_overwrite_existing_case_metadata(tmp_path):
         assert db.execute("SELECT person_id FROM person_cases").fetchone()[0] == person_id
     finally:
         db.close()
+
+
+
+def test_judicial_import_never_matches_file_reference_from_another_facility(tmp_path):
+    db, facility_id, user_id = _database(tmp_path)
+    try:
+        other_facility = new_id()
+        db.execute(
+            "INSERT INTO facilities(id,official_name,facility_type,created_at) VALUES(?,?,?,?)",
+            (other_facility, "Autre établissement fictif", "civil", "2026-01-01"),
+        )
+        person_id, file_id = new_id(), new_id()
+        db.execute(
+            "INSERT INTO persons(id,family_name,given_names,created_at,created_by) VALUES(?,?,?,?,?)",
+            (person_id, "PERSONNE", "Autre établissement", "2026-01-01", user_id),
+        )
+        db.execute(
+            """INSERT INTO penal_files(id,person_id,facility_id,local_file_reference,opened_at,created_by)
+               VALUES(?,?,?,?,?,?)""",
+            (file_id, person_id, other_facility, "REG-2020-0042", "2020-03-02", user_id),
+        )
+        rows = validate_judicial_case_rows(
+            [{"Affaire": "TGI/2022/01", "Tribunal": "TGI", "N° écrou": "REG-2020-0042",
+              "Qualité": "Prévenu", "Date rattachement": "02/03/2020"}],
+            {"case_number": "Affaire", "jurisdiction_name": "Tribunal",
+             "local_file_reference": "N° écrou", "procedural_role": "Qualité",
+             "valid_from": "Date rattachement"},
+        )
+        with pytest.raises(DataImportError, match="référence de dossier inconnue"):
+            import_judicial_case_rows(
+                db, facility_id=facility_id, actor_id=user_id,
+                reason="Test d'isolation entre établissements", source_name="archives.csv", rows=rows,
+            )
+        assert db.execute("SELECT COUNT(*) FROM person_cases").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM judicial_cases").fetchone()[0] == 0
+    finally:
+        db.close()
+
+
+def test_reimporting_same_judicial_link_is_idempotent(tmp_path):
+    db, facility_id, user_id = _database(tmp_path)
+    try:
+        person_id, _ = _judicial_case_fixture(db, facility_id, user_id)
+        rows = validate_judicial_case_rows(
+            [{"Affaire": "TGI/2022/02", "Tribunal": "TGI", "N° écrou": "REG-2020-0042",
+              "Qualité": "Prévenu", "Date rattachement": "02/03/2020"}],
+            {"case_number": "Affaire", "jurisdiction_name": "Tribunal",
+             "local_file_reference": "N° écrou", "procedural_role": "Qualité",
+             "valid_from": "Date rattachement"},
+        )
+        first = import_judicial_case_rows(
+            db, facility_id=facility_id, actor_id=user_id,
+            reason="Premier import fictif", source_name="archives.csv", rows=rows,
+        )
+        second = import_judicial_case_rows(
+            db, facility_id=facility_id, actor_id=user_id,
+            reason="Deuxième import fictif", source_name="archives.csv", rows=rows,
+        )
+        assert first["imported"] == 1
+        assert second["imported"] == 0
+        assert second["duplicates"] == 1
+        assert db.execute("SELECT COUNT(*) FROM judicial_cases").fetchone()[0] == 1
+        assert db.execute("SELECT COUNT(*) FROM person_cases WHERE person_id=?", (person_id,)).fetchone()[0] == 1
+        assert db.execute("SELECT COUNT(*) FROM import_batches").fetchone()[0] == 2
+    finally:
+        db.close()
